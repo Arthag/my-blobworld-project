@@ -96,6 +96,12 @@ class Blob extends Model
         return $query->whereNull('released_at');
     }
 
+    /** The Blob's own name, or the default name for its gender in the current language. */
+    public function displayName(): string
+    {
+        return $this->name ?? __('blobs.default_name.'.$this->gender->value);
+    }
+
     public function isReleased(): bool
     {
         return $this->released_at !== null;
@@ -119,5 +125,49 @@ class Blob extends Model
         }
 
         return GrowthStage::Adult;
+    }
+
+    /** Whole seconds since the birthday at the given moment (default: now). Never negative. */
+    public function ageInSeconds(?CarbonInterface $at = null): int
+    {
+        $at ??= Date::now();
+
+        return max(0, (int) floor($this->birthday->diffInSeconds($at, false)));
+    }
+
+    /** The moment the Blob becomes an adult. */
+    public function adultAt(): CarbonInterface
+    {
+        $days = (float) config('blobworld.growth.adult_after_days');
+
+        return $this->birthday->toImmutable()->addSeconds((int) round($days * 86400));
+    }
+
+    /** When the growth stage changes next (the visual size jumps then), or null for adults. */
+    public function nextStageAt(?CarbonInterface $at = null): ?CarbonInterface
+    {
+        return match ($this->growthStage($at)) {
+            GrowthStage::Baby => $this->birthday->toImmutable()
+                ->addSeconds((int) round((float) config('blobworld.growth.juvenile_after_days') * 86400)),
+            GrowthStage::Juvenile => $this->adultAt(),
+            GrowthStage::Adult => null,
+        };
+    }
+
+    /** Seconds until adulthood, 0 for adults. */
+    public function secondsUntilAdult(?CarbonInterface $at = null): int
+    {
+        $at ??= Date::now();
+
+        return max(0, (int) ceil($at->diffInSeconds($this->adultAt(), false)));
+    }
+
+    /**
+     * Size to draw: the inherited adult size (stored, never changed) times the growth-stage multiplier.
+     * Rounded to 4 decimals so the JSON output is stable.
+     */
+    public function visualSize(?CarbonInterface $at = null): float
+    {
+        return round($this->genes->size * $this->growthStage($at)->sizeMultiplier(), 4);
     }
 }

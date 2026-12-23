@@ -26,6 +26,9 @@ export default function AppLayout({ children }: AppLayoutProps) {
                     <div className="flex flex-wrap items-center gap-4 text-sm">
                         {auth.user ? (
                             <>
+                                <Link href="/nursery" className="font-medium text-stone-700 hover:underline">
+                                    {t('nav.nursery')}
+                                </Link>
                                 <Link href="/boxes" className="font-medium text-stone-700 hover:underline">
                                     {t('nav.boxes')}
                                 </Link>

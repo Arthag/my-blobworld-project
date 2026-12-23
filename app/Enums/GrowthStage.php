@@ -12,4 +12,10 @@ enum GrowthStage: string
     case Baby = 'baby';
     case Juvenile = 'juvenile';
     case Adult = 'adult';
+
+    /** Share of the adult size shown in this stage (config/blobworld.php growth.multipliers). */
+    public function sizeMultiplier(): float
+    {
+        return (float) config('blobworld.growth.multipliers.'.$this->value);
+    }
 }

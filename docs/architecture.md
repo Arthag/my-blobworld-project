@@ -312,5 +312,32 @@ blobworld/
   adults, no moves into the Nursery) and chooses the lowest free slot below the habitat's `capacity`.
 - `POST /blobs/{blob}/move` calls the service. `BlobResource` sends `isBreeding` and `lockReason`, so
   React only displays why a Blob cannot move.
-- Pages: `/boxes` (Blob Boxes), `/field` (Open Field), `/blobs` (all Blobs).
+- Pages: `/nursery` (Nursery), `/boxes` (Blob Boxes), `/field` (Open Field), `/blobs` (all Blobs).
 - Lighting (lights on or off per Blob Box) is a browser-side display setting and is not stored.
+
+## Genetics
+
+Inheritance and mutation are calculated only in Laravel, in `app/Services/Genetics/` (see
+`docs/decisions.md` 3.7 for the rules and numbers).
+
+- `OffspringGenerator::generate(motherGenes, fatherGenes, motherId, fatherId, birthday)` returns an
+  `OffspringData`. It is pure: no HTTP, no database writes, no clock, nothing from React or Three.js.
+- Randomness is injected (`RandomSource`), so tests can script every draw. Tunable numbers (mutation chance,
+  hue, saturation and lightness ranges, size variation) are in `config/blobworld.php` and reach the code as
+  `GeneticsSettings`.
+- Colors are stored as HEX and mutated in HSL (`ColorConverter`, `Hsl`, `ColorMutator`).
+- The breeding process (Milestone 8) persists the result with
+  `Blob::create([...$data->toAttributes(), 'user_id' => ..., ...])`. A newborn has no name of its own;
+  `Blob::displayName()` shows the default name for its gender in the player's language.
+- The browser never calculates genetics. It only receives finished Blobs and draws them.
+
+## Nursery and Growth
+
+- Growth is derived, never stored: `Blob::growthStage()`, `ageInSeconds()`, `adultAt()`, `nextStageAt()` and
+  `visualSize()` use the birthday and the server clock (UTC). Boundaries and multipliers are in
+  `config/blobworld.php` (`growth`).
+- `visualSize = genes.size × stage multiplier`. The inherited adult size in the database never changes.
+- `BlobResource` sends the derived values; `BlobViewer` scales the Blob by `growthMultiplier` on the shared
+  renderer.
+- `/nursery` (`HabitatPagesController::nursery`, page `Habitats/Nursery`) lists the Nursery Blobs and reuses
+  `MoveBlobControl` and the existing move endpoint. `useGrowthRefresh` reloads the Blobs when the next stage is due.

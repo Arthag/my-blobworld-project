@@ -32,12 +32,30 @@ return [
     'growth' => [
         'juvenile_after_days' => 1,
         'adult_after_days' => 3,
+        // Visual size = inherited adult size x multiplier of the current stage.
+        'multipliers' => [
+            'baby' => 0.5,
+            'juvenile' => 0.75,
+            'adult' => 1.0,
+        ],
     ],
 
     // Adult size range (docs/game-design.md section 3).
     'size' => [
         'min' => 0.5,
         'max' => 2.0,
+    ],
+
+    // Genetics (docs/decisions.md 3.7). Everything that balances inheritance lives here.
+    'genetics' => [
+        // Chance that one inherited color mutates. Normal and Gloom colors roll independently.
+        'mutation_chance' => 0.10,
+        // A mutation shifts the color in HSL by a random value in [-range, +range]:
+        'hue_range' => 36,          // degrees
+        'saturation_range' => 10,   // percentage points
+        'lightness_range' => 10,    // percentage points
+        // Offspring size = average parent size x (1 +- size_variation), clamped to size.min/max.
+        'size_variation' => 0.10,
     ],
 
 ];

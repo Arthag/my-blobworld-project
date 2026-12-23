@@ -118,6 +118,8 @@ The initial color model is `unicolor`.
 | `gradient` | Transition between multiple colors | Planned |
 | Additional models | Other color arrangements | Future expansion |
 
+Colors are stored as HEX strings (`#rrggbb`).
+
 Normal colors and Gloom colors are stored separately.
 
 The maximum number of colors per model remains to be decided.
@@ -233,7 +235,27 @@ Growth is based on the time elapsed since the Blob's birthday.
 | Juvenile | 1 to 3 days | Adult size × 0.75 |
 | Adult | 3 days or older | Adult size × 1.0 |
 
-The age boundaries represent the proposed initial rules.
+The age boundaries represent the proposed initial rules. They and the multipliers are configured in
+`config/blobworld.php` (`growth`).
+
+The visual size is calculated, never stored:
+
+`visualSize = inheritedAdultSize × growthStageMultiplier`
+
+The inherited adult size in the database is never changed. Age and stage come from the birthday and the
+server clock (UTC), so a Blob grows up without any scheduled database update. A birthday in the future
+(an unfinished breeding session) counts as a baby of age 0.
+
+Example: an adult size of 1.6 shows as 0.8 for a baby, 1.2 for a juvenile and 1.6 for an adult.
+
+### Nursery Page
+
+The Nursery page (`/nursery`) shows each Blob in the Nursery with its name, gender, growth stage, age, the
+size it is drawn at and, for babies and juveniles, the time left until adulthood. Adults are marked
+"Ready to move" and offer the move control. An empty Nursery shows a short empty state.
+
+While the page is open it reloads the Blobs when the next growth stage is due, so the stage and size
+change without a manual refresh.
 
 ### Adult Blobs
 
@@ -244,6 +266,20 @@ Once a Blob becomes an adult, the player can
 - Release it
 
 Adults become eligible for breeding according to the breeding rules.
+
+### Breeding Eligibility (rules for Milestone 8)
+
+These rules are decided but not implemented yet. The backend must enforce all of them when a breeding
+session starts (Milestone 8); the browser may only mirror them to disable choices.
+
+- A breeding pair consists of one male and one female Blob.
+- Both Blobs must be adults (at least 3 days old).
+- A Blob cannot breed with itself.
+- A Blob can take part in only one active breeding session at a time.
+- Both parents must be eligible: owned by the player (or offered in the community), not released and not
+  in another breeding session.
+
+Whether related Blobs may breed with each other is still open (section 19).
 
 ## 8. Releasing Blobs
 
@@ -275,38 +311,56 @@ The resulting traits are stored permanently for the offspring.
 
 | Attribute | Inheritance rule |
 |---|---|
-| Name | Default name based on the offspring's gender |
+| Name | None of its own; the default name for its gender is shown (see Default Names) |
 | Birthday | Scheduled breeding completion time |
 | `colorModel` | Randomly selected from either parent |
 | `colors` | Taken from the parent that supplied the color model, with a possible mutation |
 | `gloomColors` | Taken from the parent that supplied the color model, with a possible mutation |
-| `gender` | Randomly selected as male or female |
+| `gender` | Male or female with equal probability |
 | `meshModel` | Randomly selected from either parent |
 | `meshMaterialModel` | Randomly selected from either parent |
 | `motherId` | ID of the female parent |
 | `fatherId` | ID of the male parent |
-| `size` | Average parental size with a random variation |
+| `size` | Average parental size with a random variation of up to 10% (see Size Calculation) |
 
 ### Default Names
 
-Newborn Blobs receive one of the following default names.
+A newborn Blob has no name of its own. Until players can name Blobs, the game shows a default name
+for its gender, in the language of the player who looks at it.
 
-- `Newborn Female`
-- `Newborn Male`
+| Gender | English | German |
+|---|---|---|
+| Female | `Newborn female` | `Neugeborenes Weibchen` |
+| Male | `Newborn male` | `Neugeborenes Männchen` |
+
+The name is not stored in the database. A Blob without a name of its own stores no name, and the default is
+looked up in the translation files whenever the Blob is displayed.
 
 Whether players can rename their Blobs remains open.
 
 ### Color Mutations
 
-Normal colors have a 10% chance of mutation.
+Colors are stored as HEX strings (`#rrggbb`). Mutations are calculated in HSL.
 
-Gloom colors have a 10% chance of mutation.
+**Chance.** Every inherited color has an independent 10% chance of mutating. Normal colors and Gloom
+colors roll separately, and the colors of a Blob with several colors roll one by one.
 
-When a mutation occurs, the selected color changes by up to 10% in a randomly chosen direction.
+**Mutation.** When a color mutates, it is converted from HEX to HSL and three independent shifts are
+applied. Each shift is uniformly distributed:
 
-The exact color calculation method remains open.
+| Component | Shift | Afterwards |
+|---|---|---|
+| Hue | between -36° and +36° | wrapped into [0, 360), so -10° becomes 350° |
+| Saturation | between -10 and +10 percentage points | clamped to [0, 100] |
+| Lightness | between -10 and +10 percentage points | clamped to [0, 100] |
 
-Possible approaches include RGB or HSL.
+The result is converted back to HEX. A color that does not mutate is passed on unchanged.
+
+Notes
+
+- Gray colors have no hue. They are treated as hue 0 (red), so a gray that gains saturation turns reddish.
+- The chance and all ranges are configured in one place, `config/blobworld.php` under `genetics`.
+- Fruit effects (Version 2) will build on the same HSL calculation.
 
 ### Size Calculation
 
@@ -316,9 +370,13 @@ Adult size is calculated from the average size of both parents.
 const averageSize = (motherSize + fatherSize) / 2;
 ```
 
-A random variation of up to 10% is then applied.
+A random relative variation is then applied. It is uniformly distributed between -10% and +10%:
 
-The final result must remain between `0.5` and `2.0`.
+```ts
+const offspringSize = averageSize * (1 + randomVariation); // randomVariation in [-0.10, +0.10)
+```
+
+The final result is clamped to the range `0.5` to `2.0` and rounded to three decimals.
 
 Example
 
@@ -527,18 +585,19 @@ Event mechanics and rewards remain open.
 - How many Blobs does a new player receive?
 - How many newborn Blobs can the Nursery hold?
 - Can players rename Blobs?
-- Can related Blobs breed with each other?
+- Can related Blobs breed with each other? (open; decide before Milestone 8 starts the breeding rules)
 - Are there cooldowns between breeding sessions?
 - What happens if a parent is moved while a breeding session is active?
 
 ### Genetics
 
-- Which color representation should be used for mutations?
-- Can normal and Gloom colors mutate independently?
-- How are multiple colors inherited when gradients become available?
+- How are multiple colors inherited when gradients become available? (For now all colors travel with the
+  color model and mutate one by one; see `docs/decisions.md` 3.7.)
 - What is the maximum number of colors per model?
-- Should size variation use a uniform random distribution?
 - Can future mutations change body shapes or surface materials?
+
+Decided in Milestone 5: colors are stored as HEX and mutated in HSL; normal and Gloom colors mutate
+independently; size variation is uniformly distributed.
 
 ### Economy
 
@@ -558,4 +617,4 @@ Event mechanics and rewards remain open.
 - What is the final visual style of the Blob habitats?
 - How strong should the Gloom glow appear?
 - Which animations should Blobs support?
-- How should growth stages affect their appearance besides size?
+- How should growth stages affect their appearance besides size? (Milestone 6 changes only the size.)

@@ -55,20 +55,22 @@ Implemented with hard-coded data and no database. View it at <http://localhost:8
 - [x] Verify 20-30 distinct Blobs on the shared renderer (see `docs/decisions.md` 3.6; real-GPU and phone measurements still to do)
 - [x] Responsive layout checked at 390 px and 1280 px, scrolling under a sticky header (from `sm` up)
 
-## Milestone 5 — Genetics
+## Milestone 5 — Genetics (complete)
 
-- [ ] Implement trait inheritance (pure service in `app/Services/Genetics`, injectable randomness)
-- [ ] Implement color mutations (blocked: color representation is an open question)
-- [ ] Implement size variation
-- [ ] Store parent relationships
-- [ ] Add tests for inheritance rules
+- [x] Implement trait inheritance (pure service in `app/Services/Genetics`, injected `RandomSource`; color model, mesh model, material, gender)
+- [x] Implement color mutations (HEX storage, HSL mutation: 10% per color, hue ±36°, saturation and lightness ±10 points; configurable in `config/blobworld.php`)
+- [x] Implement size variation (average of parents ±10%, clamped to 0.5–2.0)
+- [x] Store parent relationships (`OffspringData` carries `mother_id` and `father_id`; existing columns, verified by a persistence test)
+- [x] Add tests for inheritance rules (scripted randomness, 79 genetics tests of 143 in total; see `docs/decisions.md` 3.7)
+- [x] Default name localized: `blobs.name` is nullable, "Newborn female/male" shown in English and German
 
-## Milestone 6 — Nursery and Growth
+## Milestone 6 — Nursery and Growth (complete)
 
-- [ ] Implement growth stages
-- [ ] Calculate age from birthday
-- [ ] Adjust visual size by growth stage
-- [ ] Allow moving adult Blobs (the rule is implemented and tested in `HabitatService`; this item is the Nursery page)
+- [x] Implement growth stages (baby < 1 day x0.5, juvenile < 3 days x0.75, adult x1.0; derived, nothing stored)
+- [x] Calculate age from birthday (server clock, UTC; `ageSeconds`, `adultAt`, `nextStageAt`; Nursery page reloads when the next stage is due)
+- [x] Adjust visual size by growth stage (`visualSize = genes.size x multiplier`; shared renderer, all pages)
+- [x] Allow moving adult Blobs (`/nursery` page with empty state, time to adulthood, "Ready to move"; existing move endpoint and `HabitatService`; EN/DE)
+- [x] Document breeding eligibility rules for Milestone 8 (`docs/game-design.md` section 7; breeding itself not implemented, relatives question stays open)
 
 ## Milestone 7 — Coins and Inventory
 

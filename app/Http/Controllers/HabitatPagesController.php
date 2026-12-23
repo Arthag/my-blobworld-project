@@ -12,6 +12,11 @@ use Inertia\Response;
 /** The Blob Boxes and Open Field pages. Both also receive all habitats, for the "move to" choices. */
 class HabitatPagesController extends Controller
 {
+    public function nursery(Request $request): Response
+    {
+        return $this->page($request, 'Habitats/Nursery', HabitatType::Nursery);
+    }
+
     public function boxes(Request $request): Response
     {
         return $this->page($request, 'Habitats/Boxes', HabitatType::BlobBox);

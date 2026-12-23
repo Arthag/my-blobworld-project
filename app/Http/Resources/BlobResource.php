@@ -21,13 +21,19 @@ class BlobResource extends JsonResource
     {
         return [
             'id' => $this->id,
-            'name' => $this->name,
+            'name' => $this->displayName(),
             'birthday' => $this->birthday->toIso8601ZuluString(),
             'gender' => $this->gender->value,
             'genes' => $this->genes->toArray(),
             'motherId' => $this->mother_id,
             'fatherId' => $this->father_id,
             'growthStage' => $this->growthStage()->value,
+            // Server clock (UTC): seconds since birth, the moment of adulthood, and the size to draw.
+            'ageSeconds' => $this->ageInSeconds(),
+            'adultAt' => $this->adultAt()->toIso8601ZuluString(),
+            'nextStageAt' => $this->nextStageAt()?->toIso8601ZuluString(),
+            'growthMultiplier' => $this->growthStage()->sizeMultiplier(),
+            'visualSize' => $this->visualSize(),
             'habitatId' => $this->habitat_id,
             'slot' => $this->slot,
             'isBreeding' => $this->isBreeding(),

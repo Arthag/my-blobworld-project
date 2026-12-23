@@ -8,7 +8,7 @@ import { useBlobRenderSystem } from './BlobRenderProvider';
 interface BlobViewerProps {
     blob: BlobAppearance;
     lighting?: LightingMode;
-    /** Multiplier on the adult size, reserved for growth stages (Milestone 6). */
+    /** Extra multiplier on top of the growth stage (blob.growthMultiplier), e.g. for previews. */
     scale?: number;
     className?: string;
 }
@@ -31,8 +31,9 @@ export function BlobViewer({ blob, lighting = 'normal', scale = 1, className }: 
     const modelRef = useRef<BlobModel | null>(null);
 
     // Always holds the latest props, so the register effect can read them without re-running.
-    const latest = useRef({ blob, lighting, scale });
-    latest.current = { blob, lighting, scale };
+    const effectiveScale = scale * (blob.growthMultiplier ?? 1);
+    const latest = useRef({ blob, lighting, scale: effectiveScale });
+    latest.current = { blob, lighting, scale: effectiveScale };
 
     useEffect(() => {
         const element = elementRef.current;
@@ -50,8 +51,8 @@ export function BlobViewer({ blob, lighting = 'normal', scale = 1, className }: 
     }, [system]);
 
     useEffect(() => {
-        modelRef.current?.update(blob, lighting, scale);
-    }, [blob, lighting, scale]);
+        modelRef.current?.update(blob, lighting, effectiveScale);
+    }, [blob, lighting, effectiveScale]);
 
     return (
         <div

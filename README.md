@@ -70,7 +70,7 @@ If your volume is older, run `docker compose down -v` once, or create it by hand
 app/Http/Middleware/HandleInertiaRequests.php   Inertia setup
 app/Models, app/Enums, app/ValueObjects          Blob, Habitat, BreedingSession, BlobGenes
 app/Http/Resources/                             the shapes React receives (mirrored in resources/js/types/)
-app/Services/{Players,Habitats,Genetics,Breeding}/  game rules (Genetics and Breeding are empty until Milestones 5 and 8)
+app/Services/{Players,Habitats,Genetics,Breeding}/  game rules (Breeding stays empty until Milestone 8)
 lang/{en,de}/app.php                            UI translations shared with React
 config/blobworld.php                            balancing values and placeholders for open decisions
 docker/                                         PHP Dockerfile, PostgreSQL init script
@@ -85,8 +85,9 @@ compose.yaml
 
 ## Status
 
-Milestones 1 (foundation), 2 (3D Blob prototype), 3 (accounts and Blob data) and 4 (habitats) are complete.
-Milestone 5 (genetics) is next.
+Milestones 1 (foundation), 2 (3D Blob prototype), 3 (accounts and Blob data), 4 (habitats), 5 (genetics) and 6 (nursery and growth) are complete.
+Genetics is a tested service; nothing in the game uses it until Milestone 8 (breeding).
+Milestone 7 (coins and inventory) is next.
 
 Try the game pages at <http://localhost:8000/boxes> and <http://localhost:8000/field> (log in first).
 The rendering prototype with performance numbers is at <http://localhost:8000/prototype/blobs> (local only).

@@ -37,7 +37,7 @@ class DemoSeeder extends Seeder
             $habitat = fn (HabitatType $type, int $position = 1) => $user->habitats()
                 ->where('type', $type)->where('position', $position)->firstOrFail();
 
-            $make = function (string $name, BlobGender $gender, string $color, string $gloom, MeshMaterialModel $material, float $size, \DateTimeInterface $birthday, array $extra = []) use ($user) {
+            $make = function (?string $name, BlobGender $gender, string $color, string $gloom, MeshMaterialModel $material, float $size, \DateTimeInterface $birthday, array $extra = []) use ($user) {
                 return Blob::create([
                     'user_id' => $user->id,
                     'name' => $name,
@@ -65,10 +65,13 @@ class DemoSeeder extends Seeder
                 ['habitat_id' => $field->id, 'slot' => 1]);
 
             // Offspring of Rosa and Sunny in the Nursery: one juvenile, one baby.
-            $make('Newborn Female', BlobGender::Female, '#ff9c4a', '#ffd23f', MeshMaterialModel::Smooth, 1.0, now()->subDays(2),
+            $make(null, BlobGender::Female, '#ff9c4a', '#ffd23f', MeshMaterialModel::Smooth, 1.0, now()->subDays(2),
                 ['habitat_id' => $nursery->id, 'slot' => 0, 'mother_id' => $rosa->id, 'father_id' => $sunny->id]);
-            $make('Newborn Male', BlobGender::Male, '#ff7aa8', '#ff00cc', MeshMaterialModel::Shiny, 1.0, now()->subHours(6),
+            $make(null, BlobGender::Male, '#ff7aa8', '#ff00cc', MeshMaterialModel::Shiny, 1.0, now()->subHours(6),
                 ['habitat_id' => $nursery->id, 'slot' => 1, 'mother_id' => $rosa->id, 'father_id' => $sunny->id]);
+            // An adult that grew up in the Nursery and is ready to move out.
+            $make('Pip', BlobGender::Male, '#5fd3b0', '#3dffa8', MeshMaterialModel::Shiny, 1.5, now()->subDays(4),
+                ['habitat_id' => $nursery->id, 'slot' => 2, 'mother_id' => $rosa->id, 'father_id' => $sunny->id]);
 
             // A released Blob keeps its row, so descendants keep their ancestry. It is not shown to the player.
             $make('Ember', BlobGender::Male, '#e8643c', '#ff9a1f', MeshMaterialModel::Barky, 1.1, now()->subDays(30),

@@ -27,6 +27,7 @@ export interface BlobGenes {
 
 export interface Blob {
     id: number;
+    /** Own name, or the default name for the gender in the player's language (decided by Laravel). */
     name: string;
     /** ISO 8601 timestamp in UTC (ends with "Z"). */
     birthday: string;
@@ -35,6 +36,16 @@ export interface Blob {
     motherId: number | null;
     fatherId: number | null;
     growthStage: GrowthStage;
+    /** Seconds since birth, from the server clock when the page was loaded. */
+    ageSeconds: number;
+    /** ISO 8601 UTC moment the Blob becomes an adult. */
+    adultAt: string;
+    /** ISO 8601 UTC moment the growth stage changes next, null for adults. */
+    nextStageAt: string | null;
+    /** Share of the adult size shown in the current stage (0.5, 0.75 or 1). */
+    growthMultiplier: number;
+    /** genes.size * growthMultiplier: the size to draw. */
+    visualSize: number;
     /** Habitat the Blob is in, or null when it is in none. */
     habitatId: number | null;
     /** Position inside the habitat, null exactly when habitatId is null. */
@@ -46,7 +57,7 @@ export interface Blob {
 }
 
 /** What the 3D renderer needs to draw a Blob. */
-export type BlobAppearance = Pick<Blob, 'id' | 'name' | 'genes'>;
+export type BlobAppearance = Pick<Blob, 'id' | 'name' | 'genes'> & Partial<Pick<Blob, 'growthMultiplier'>>;
 
 /** Normal colors with the lights on, Gloom colors with the lights off. */
 export type LightingMode = 'normal' | 'gloom';

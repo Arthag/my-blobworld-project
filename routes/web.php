@@ -30,6 +30,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
     Route::get('/blobs', [BlobController::class, 'index'])->name('blobs.index');
     Route::post('/blobs/{blob}/move', BlobMoveController::class)->name('blobs.move');
+    Route::get('/nursery', [HabitatPagesController::class, 'nursery'])->name('nursery.index');
     Route::get('/boxes', [HabitatPagesController::class, 'boxes'])->name('boxes.index');
     Route::get('/field', [HabitatPagesController::class, 'field'])->name('field.index');
 });

@@ -153,11 +153,10 @@ Example: `{"colorModel":"unicolor","colors":["#4488ff"],"gloomColors":["#00ffff"
 A database `CHECK` ensures the column is a JSON object. Adding a gene later means adding a key here, in the
 PHP value object and in the TypeScript type.
 
-### 3.2 Needed before Milestone 5 (Genetics)
+### 3.2 Genetics (randomness and color arithmetic decided in Milestone 5, see 3.7)
 
-- **Randomness:** Proposal: inject a random source into the genetics service, so tests can seed it.
-- **Color arithmetic:** blocked by the open design question (RGB vs HSL). The service should take
-  the color function as a dependency until that is decided.
+- **Randomness:** decided: an injected `RandomSource` (3.7).
+- **Color arithmetic:** decided: HEX storage, HSL mutation (3.7).
 - **When offspring genes are rolled:** at session start (deterministic, stored) or at collection?
   Proposal: at session start.
 
@@ -252,6 +251,108 @@ Known limitation: the canvas can only draw rectangles. `BlobViewer` masks rounde
 overlay in the page color (`amber-50`); a viewer therefore must not use `overflow-hidden` and must sit
 on the page background. A panel with a different background color would show the wrong corner color.
 
+### 3.7 Milestone 5 decisions: genetics (decided)
+
+#### Color storage and mutation
+
+- Colors (`colors`, `gloomColors`) stay HEX strings, `#rrggbb`, in the existing JSONB `genes` column.
+  The JSONB structure did not change.
+- Mutations are calculated in HSL: HEX is converted to HSL, mutated, and converted back to HEX.
+  HSL values are not rounded, so HEX -> HSL -> HEX returns the original color exactly (tested for 5,832
+  colors plus all grays). Rounding happens only when writing the final HEX.
+- **Chance:** every inherited color mutates independently with a probability of **10%**. Normal and Gloom
+  colors roll separately, and each color of a multi-color Blob rolls on its own.
+- **Shifts** (each drawn independently and uniformly, only when a mutation happens):
+
+| Component | Shift | After the shift |
+|---|---|---|
+| Hue | -36° to +36° | wrapped into [0, 360) |
+| Saturation | -10 to +10 percentage points | clamped to [0, 100] |
+| Lightness | -10 to +10 percentage points | clamped to [0, 100] |
+
+- A color that does not mutate is passed on as the very same string (even its letter case).
+- Gray colors have hue 0 by convention, so a gray that gains saturation turns reddish. Accepted for V1.
+- The chance and all ranges live in one place, `config/blobworld.php` -> `genetics`, and reach the code as
+  the immutable `GeneticsSettings` object.
+
+#### Inheritance rules
+
+| Trait | Rule |
+|---|---|
+| `colorModel`, `colors`, `gloomColors` | One parent is picked at random (50/50). Model and both color lists come from that parent; every color then rolls its own mutation. |
+| `meshModel` | Picked at random from either parent. Only `round` exists in V1. |
+| `meshMaterialModel` | Picked at random from either parent, independently of the color parent. |
+| `gender` | Male or female, 50/50, independent of the parents. |
+| `size` | Average of both parents x (1 + variation), variation uniform in [-10%, +10%), clamped to 0.5 - 2.0, rounded to 3 decimals. |
+| `mother_id`, `father_id` | The IDs of the two parents, passed in by the caller. |
+| `birthday` | Passed in by the caller. Milestone 8 will pass the breeding completion time. |
+| `name` | None. See "Default name" below. |
+
+Example from the game design: mother 1.2, father 1.6, variation +5% -> 1.47.
+
+#### Default name (the one schema change)
+
+`blobs.name` became **nullable** (migration `make_blob_name_nullable`). A newborn has no name of its own;
+`Blob::displayName()` returns the default for its gender in the viewer's language
+(`lang/{en,de}/blobs.php`): "Newborn female" / "Newborn male" and "Neugeborenes Weibchen" / "Neugeborenes
+Männchen". `BlobResource` sends that resolved text as `name`, so the TypeScript `Blob.name` is still a plain
+`string`. Storing the English text instead would have made a German display of the default impossible
+without guessing. It also leaves room for the open "can players rename Blobs?" question.
+
+#### The genetics service (`app/Services/Genetics/`)
+
+Pure: no HTTP, no database writes, no clock, no React or Three.js. Everything random goes through the
+injected `RandomSource`; everything tunable through `GeneticsSettings`.
+
+| Class | Role |
+|---|---|
+| `RandomSource` / `SystemRandomSource` | `float(): float` in [0, 1). Production uses `random_int`. Tests script the numbers. |
+| `Dice` | `chance`, `between`, `pick`; each consumes exactly one draw. |
+| `GeneticsSettings` | Immutable tunables; `fromConfig()` reads `config/blobworld.php`. |
+| `Hsl`, `ColorConverter` | Value object (wraps hue, clamps S and L) and HEX <-> HSL conversion. Reusable for Version 2 fruit effects. |
+| `ColorMutator` | `mutate(string $hex): string` for one color. |
+| `GeneInheritance` | `inherit(BlobGenes $mother, BlobGenes $father): BlobGenes`. |
+| `OffspringGenerator` | The entry point, see below. |
+| `OffspringData` | Result object with `toAttributes()` for `Blob::create()`. Name is `null`. |
+
+```php
+$data = app(OffspringGenerator::class)->generate(
+    BlobGenes $mother,        // genes of the female parent
+    BlobGenes $father,        // genes of the male parent
+    int $motherId,
+    int $fatherId,
+    CarbonInterface $birthday // breeding completion time, supplied by Milestone 8
+);                            // -> OffspringData (gender, genes, motherId, fatherId, birthday)
+
+Blob::create([...$data->toAttributes(), 'user_id' => $breeder->id, 'habitat_id' => ..., 'slot' => ...]);
+```
+
+The generator trusts its caller: it does not check that the "mother" is female or that parents are
+adults. That belongs to the breeding rules (Milestone 8).
+
+**Order of random draws** (one `float()` each; documented in the class comments, relied on by the tests):
+1. color source (below 0.5 mother, otherwise father)
+2. for each normal color: mutation chance (below 0.1 mutates), then, only on success: hue, saturation, lightness
+3. the same for each Gloom color
+4. mesh model source
+5. material source
+6. size variation
+7. gender (below 0.5 male, otherwise female)
+
+Changing this order changes which child a given random sequence produces. It does not matter for play,
+but it is why the tests script the sequence.
+
+#### Other decisions
+
+- **Gradients:** because the colors travel with the color model, a future gradient child gets all colors
+  of one parent and every color mutates on its own. How gradients *should* inherit stays an open
+  question (game design section 19).
+- **Parents are not validated** for gender or age in the genetics layer (see above).
+- **When genes are rolled** (at session start or at collection) is still open and belongs to Milestone 8.
+  The service works either way: it only needs the two parents and a birthday.
+- No new database tables or columns except the nullable name. Parentage already lives in `mother_id` and
+  `father_id`.
+
 ## 4. Open gameplay questions
 
 Unchanged. See `docs/game-design.md` section 19. Before implementing a mechanic that touches one of
@@ -268,7 +369,7 @@ prototype render. Change them freely (all values are in `resources/js/components
 - **Barky surface:** procedural bump map, no image assets.
 - **Gradient color model:** not rendered; falls back to the first color.
 - **Animations:** only idle (breathing, small bob, blinking). Which animations Blobs support stays open.
-- **Growth stage:** `BlobViewer` accepts a `scale` multiplier but nothing uses it before Milestone 6.
+- **Growth stage:** `BlobViewer` multiplies its `scale` prop with `blob.growthMultiplier` (Milestone 6).
 - **Invalid colors:** anything that is not `#rgb` or `#rrggbb` renders as neutral gray instead of failing.
 
 ## 6. Rendering notes (Milestone 2)
@@ -305,3 +406,41 @@ prototype render. Change them freely (all values are in `resources/js/components
 - Habitat names are not stored. "Blob Box 2" is built from the type and `position` with the translation
   files.
 - `/prototype/blobs` now shows render statistics and offers 8, 30 or 60 Blobs.
+
+## 9. Milestone 5 notes
+
+- Open questions of `docs/game-design.md` section 19 that Milestone 5 answered: color representation (HEX
+  stored, HSL mutated), independent mutation of normal and Gloom colors (yes), uniform size variation (yes).
+  Still open: gradient inheritance, maximum colors per model, mutations of mesh and material.
+- The default names now follow the casing "Newborn female" / "Newborn male" (the game design used a capital F/M).
+- Tests never use real randomness for assertions. `tests/Support/SequenceRandomSource` scripts every draw;
+  one test runs the real generator 100 times and only asserts ranges that must hold for every outcome.
+- `docs/game-design.md` was converted to LF line endings; the repository already stored it that way.
+
+## 10. Milestone 6 decisions: Nursery and growth (decided)
+
+- **Visual size is derived, never stored:** `visualSize = genes.size × stage multiplier`
+  (baby 0.5, juvenile 0.75, adult 1.0; `config/blobworld.php` `growth.multipliers`). `genes.size` stays the
+  inherited adult size. `Blob::visualSize()` and `GrowthStage::sizeMultiplier()` are the only places that
+  calculate it.
+- **Server time is the source of truth.** `BlobResource` sends `growthStage`, `growthMultiplier`,
+  `visualSize`, `ageSeconds`, `adultAt` and `nextStageAt` (all from the server clock at response time, UTC).
+  Nothing is written when a Blob grows up: the stage is recalculated on every request.
+- **Rendering:** `BlobViewer` multiplies its `scale` by `blob.growthMultiplier`, so every page (Nursery,
+  Boxes, Field, My Blobs) shows the growth size and the shared renderer is unchanged. The renderer applies
+  the factor to the radius, which keeps the Blob standing on the ground and keeps eyes and animation
+  proportional.
+- **Live updates:** the Nursery page schedules one `router.reload` for the earliest `nextStageAt` (at least
+  30 s ahead, with a 1 s margin). The browser never decides the stage; it only asks Laravel again. The
+  remaining-time label uses the browser clock against `adultAt`, so a wrong device clock can make the label
+  differ from the server's view, but never the allowed actions.
+- **Moving out of the Nursery** needed no new endpoint: `POST /blobs/{blob}/move` and
+  `HabitatService` already refuse babies and juveniles (`nursery_not_adult`), full habitats
+  (`habitat_full`) and the Nursery as a target. Milestone 6 added the page and tests.
+- **Nursery tiles:** one tile per slot (capacity 3), like the Open Field, plus an empty-state message
+  when no Blob is in the Nursery.
+- **Breeding eligibility** (one male and one female, both adults, no self-breeding, one active session per
+  Blob) is documented in `docs/game-design.md` section 7 for Milestone 8. It is not implemented yet.
+- **Still open:** may related Blobs breed with each other? Not decided and not enforced; it must be decided
+  before the Milestone 8 breeding rules are written. Also open: other visual changes by growth stage, and
+  whether adult age should ever count from something other than the birthday.

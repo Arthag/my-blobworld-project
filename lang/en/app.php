@@ -4,6 +4,7 @@
 // Keep lang/de/app.php in sync; missing German keys fall back to these.
 return [
     'nav' => [
+        'nursery' => 'Nursery',
         'boxes' => 'Blob Boxes',
         'field' => 'Open Field',
         'blobs' => 'My Blobs',
@@ -53,6 +54,20 @@ return [
         'title' => 'Open Field',
         'occupancy' => ':occupied / :capacity Blobs',
         'free_spot' => 'Free spot',
+    ],
+    'nursery' => [
+        'title' => 'Nursery',
+        'intro' => 'Newborn Blobs grow up here. Adults can move to a Blob Box or the Open Field.',
+        'occupancy' => ':occupied / :capacity Blobs',
+        'empty' => 'The Nursery is empty. Newborn Blobs will appear here.',
+        'free_spot' => 'Free spot',
+        'ready' => 'Ready to move',
+        'time_left' => 'Adult in :time',
+        'size' => 'Size :visual (adult size :adult)',
+        'unit_days' => ':count d',
+        'unit_hours' => ':count h',
+        'unit_minutes' => ':count min',
+        'less_than_minute' => 'less than a minute',
     ],
     'lights' => [
         'on' => 'Lights on',
