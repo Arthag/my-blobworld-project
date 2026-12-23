@@ -11,6 +11,7 @@ use App\Exceptions\BreedingException;
 use App\Models\Blob;
 use App\Models\BreedingSession;
 use App\Models\User;
+use App\Services\Achievements\AchievementService;
 use App\Services\Economy\CoinService;
 use App\Services\Genetics\OffspringGenerator;
 use App\Services\Habitats\HabitatService;
@@ -32,6 +33,7 @@ class BreedingService
         private readonly OffspringGenerator $generator,
         private readonly HabitatService $habitats,
         private readonly CoinService $coins,
+        private readonly AchievementService $achievements,
     ) {}
 
     /**
@@ -130,6 +132,17 @@ class BreedingService
      */
     public function collect(User $user, BreedingSession $session): Blob
     {
+        return $this->collectWithResult($user, $session)->offspring;
+    }
+
+    /**
+     * Like collect(), and also reports the achievements this collection unlocked. They are evaluated in the
+     * same transaction, so a collected session and its achievements never disagree.
+     *
+     * @throws BreedingException
+     */
+    public function collectWithResult(User $user, BreedingSession $session): CollectionResult
+    {
         return DB::transaction(function () use ($user, $session) {
             $session = BreedingSession::query()->lockForUpdate()->findOrFail($session->id);
 
@@ -171,7 +184,7 @@ class BreedingService
 
             $this->coins->credit($user, (int) config('blobworld.breeding.reward_coins'), CoinReason::BreedingReward);
 
-            return $blob;
+            return new CollectionResult($blob, $this->achievements->evaluate($user));
         });
     }
 }

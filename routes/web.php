@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AchievementController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\BlobController;
@@ -9,6 +10,7 @@ use App\Http\Controllers\BreedingController;
 use App\Http\Controllers\HabitatPagesController;
 use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\LocaleController;
+use App\Http\Controllers\ShopController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -40,6 +42,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/breeding', [BreedingController::class, 'index'])->name('breeding.index');
     Route::post('/breeding', [BreedingController::class, 'store'])->name('breeding.store');
     Route::post('/breeding/{session}/collect', [BreedingController::class, 'collect'])->name('breeding.collect');
+    Route::get('/shop', [ShopController::class, 'index'])->name('shop.index');
+    Route::post('/shop/{product}/purchase', [ShopController::class, 'purchase'])->name('shop.purchase');
+    Route::get('/achievements', [AchievementController::class, 'index'])->name('achievements.index');
     Route::get('/inventory', [InventoryController::class, 'index'])->name('inventory.index');
     Route::get('/boxes', [HabitatPagesController::class, 'boxes'])->name('boxes.index');
     Route::get('/field', [HabitatPagesController::class, 'field'])->name('field.index');

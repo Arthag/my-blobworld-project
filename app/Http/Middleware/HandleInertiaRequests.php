@@ -52,6 +52,7 @@ class HandleInertiaRequests extends Middleware
             'flash' => [
                 'released' => fn () => $request->session()->get('released'),
                 'collected' => fn () => $request->session()->get('collected'),
+                'purchased' => fn () => $request->session()->get('purchased'),
             ],
             'locale' => app()->getLocale(),
             'locales' => config('blobworld.locales'),

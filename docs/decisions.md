@@ -598,3 +598,56 @@ These confirm the proposals of section 12.
   has `aria-current="page"`; it also stays active on sub-paths.
 - **Consequence to keep in mind:** a newborn's parents are in Blob Boxes, which hold one Blob each. A player with three Blob Boxes can
   therefore keep at most three potential parents ready at once; more Blob Boxes arrive with Milestone 9.
+
+## 16. Milestone 9 decisions: shop and achievements (decided)
+
+### Shop
+
+- **Product and limits.** One product in V1, `blob_box`. Players start with 3 boxes (`starter.blob_boxes`) and can buy up to
+  `shop.blob_box.max_purchases` = 3 more (maximum 6). `shop.blob_box.prices` = `[50, 100, 200]`: the price of the next box is
+  `prices[boxes already bought]`. If the limit is raised above the length of the list, the last price repeats. All of this is in
+  `config/blobworld.php`.
+- **No counter.** "Boxes bought" is derived: the number of the player's Blob Box habitats minus the starter boxes. Nothing can drift.
+- **Structure.** `ShopProduct` interface (`key`, `offer`, `coinReason`, `fulfil`), `BlobBoxProduct`, `ShopOffer` and `ShopService`, which
+  registers products in `products()`. A new product (for example fruits, once their price is decided) is a new class, a registration and
+  translations in `lang/{locale}/shop.php`; the page and the endpoint (`GET /shop`, `POST /shop/{product}/purchase`) do not change.
+  **Fruits are not for sale.**
+- **Transaction and concurrency.** `ShopService::purchase()` runs in one transaction that first locks the player's `users` row. That is
+  the same lock `CoinService` takes, so purchases and coin changes of one player are serialized. Inside the lock it re-reads the offer,
+  debits the price with `CoinService` (reason `box_purchase`, which is already in the ledger enum) and creates the box with
+  `HabitatService::addBlobBox()` (next free `position`, configured capacity). If any step fails everything rolls back (tested). The unique
+  `(user, type, position)` index is the database backstop against two boxes with one position.
+- **Repeated requests.** The browser sends `purchased`, the number of boxes it saw as bought. If it is not the current number, the purchase
+  is refused with "The shop changed since you opened this page": a double click or a retry therefore cannot buy the next, more expensive
+  box by accident. Beyond the limit the purchase is refused too.
+- **Test limit.** PHPUnit runs single-process, so real simultaneous requests are not exercised. The tests cover the same situation
+  as two requests handled one after the other with the same view, and rely on the row lock for true concurrency.
+- **Insufficient coins** is a clear message ("You do not have enough coins"), and the page also shows how many coins are missing.
+
+### Achievements
+
+- **Catalog.** `App\Services\Achievements\Achievement` is an enum: the case value is the stable identifier (`huge_blob`, `small_blob`,
+  `first_breed`, `masterbreeder`), with the placeholder icon (emoji) and the progress target. Names and descriptions are in
+  `lang/{locale}/achievements.php`. The Masterbreeder target (100) is `achievements.masterbreeder_offspring` in the config.
+  Adding an achievement means a new case, its translations and a line in `AchievementService::conditionMet()`.
+- **Storage.** `user_achievements(user_id, achievement, unlocked_at)` with a unique `(user_id, achievement)`. Locked achievements have no
+  row. Unlocking uses `INSERT ... ON CONFLICT DO NOTHING`, so it happens at most once even if two evaluations overlap.
+- **Derived, not counted.** Progress is computed from existing records instead of a stored counter: the number of the player's
+  `breeding_sessions` with status `collected` (and an `offspring_id`). That is why repeated collection requests cannot increase progress
+  (the second request is refused), why offspring collected in earlier milestones count (no migration or backfill is needed; they are
+  picked up the next time the achievements are evaluated, on the next collection or when the Achievements page is opened), why releasing
+  an offspring changes nothing, and why starter Blobs, running, uncollected and cancelled sessions never count.
+- **Size rule.** Huge Blob: some collected offspring has `genes.size >= 2.0` (the configured maximum). Small Blob: `genes.size <= 0.5`
+  (the minimum). The inherited adult size is stored rounded to 3 decimals after clamping to [0.5, 2.0], so reaching a limit means
+  exactly the limit; 1.999 and 0.501 do not count. The growth stage is irrelevant. The comparison runs in PostgreSQL on
+  `(genes->>'size')::numeric`.
+- **When it runs.** `AchievementService::evaluate()` is called inside the collection transaction (`BreedingService::collectWithResult()`),
+  so a collected session and its achievements never disagree, and when the Achievements page opens. It returns the newly unlocked
+  achievements, which the collection response flashes to the browser as a notification. `collect()` still returns just the Blob.
+- **No rewards in V1.** Achievements give no coins or items. The `achievement_reward` coin reason exists for later.
+- **Still open:** which future achievements exist and whether they pay coins; whether future achievements can be completed repeatedly.
+
+### Navigation
+
+Shop and Achievements are new links. The nav bar wraps on narrow screens (checked at 390 px) and the player name is only shown from
+the `lg` breakpoint to leave room. A dedicated mobile navigation is still a separate UI polish task.

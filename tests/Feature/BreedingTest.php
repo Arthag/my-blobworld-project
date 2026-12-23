@@ -452,7 +452,8 @@ class BreedingTest extends TestCase
 
         $this->actingAs($user)->post("/breeding/{$session->id}/collect")
             ->assertRedirect('/breeding')->assertSessionHasNoErrors()
-            ->assertSessionHas('collected', ['coins' => 10]);
+            ->assertSessionHas('collected.coins', 10)
+            ->assertSessionHas('collected.achievements.0.key', 'first_breed');
 
         $session = $session->fresh();
         $blob = $session->offspring;

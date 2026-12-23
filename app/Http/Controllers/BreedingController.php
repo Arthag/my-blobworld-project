@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\HabitatType;
 use App\Exceptions\BreedingException;
+use App\Http\Resources\AchievementResource;
 use App\Http\Resources\BlobResource;
 use App\Http\Resources\BreedingSessionResource;
 use App\Http\Resources\HabitatResource;
@@ -70,12 +71,14 @@ class BreedingController extends Controller
         $session = $user->breedingSessions()->findOrFail($session);
 
         try {
-            $breeding->collect($user, $session);
+            $result = $breeding->collectWithResult($user, $session);
         } catch (BreedingException $exception) {
             throw ValidationException::withMessages(['collect' => __('breeding.errors.'.$exception->reason)]);
         }
 
-        return redirect()->route('breeding.index')
-            ->with('collected', ['coins' => (int) config('blobworld.breeding.reward_coins')]);
+        return redirect()->route('breeding.index')->with('collected', [
+            'coins' => (int) config('blobworld.breeding.reward_coins'),
+            'achievements' => array_map(AchievementResource::summary(...), $result->achievements),
+        ]);
     }
 }

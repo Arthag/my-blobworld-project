@@ -97,10 +97,10 @@ Decisions are recorded in `docs/decisions.md` sections 12 and 13: genes are gene
 - [x] Breeding Box and Nursery on one page (`/breeding`, Breeding Box above the Nursery; `/nursery` redirects)
 - [x] One "Breeding" navigation link with an active state, English and German
 
-## Milestone 9 — Shop and Achievements
+## Milestone 9 — Shop and Achievements (complete)
 
-- [ ] Implement additional Blob Box purchases
-- [ ] Implement achievements
+- [x] Implement additional Blob Box purchases (`/shop`, `ShopService`: 50 / 100 / 200 coins, up to 3 extra boxes, one transaction with `CoinService` and `HabitatService`, repeat-safe; extensible `ShopProduct`; fruits not for sale)
+- [x] Implement achievements (`/achievements`, `AchievementService`: Huge Blob, Small Blob, First Breed, Masterbreeder; derived from collected sessions, unlocked once, notification on collection; no rewards in V1)
 
 ## Milestone 10 — Community
 

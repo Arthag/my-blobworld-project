@@ -500,9 +500,23 @@ Players earn coins through breeding and achievements.
 | Collect a completed breeding session | 10 coins |
 | Unlock an achievement | To be decided |
 
-Players can spend coins on additional Blob Boxes, fruits and potentially other items.
+Players can spend coins on additional Blob Boxes (V1), and later on fruits and potentially other items.
 
-Prices and purchase rules remain open.
+
+### Shop (implemented in Milestone 9)
+
+The Shop page (`/shop`) shows the coin balance and the available products. In V1 the only product is an **additional Blob Box**.
+
+- Every player starts with 3 Blob Boxes (free) and can buy up to **3 more**, so the maximum is 6 Blob Boxes.
+- The price depends on how many extra boxes were already bought: **4th box 50 coins, 5th box 100 coins, 6th box 200 coins**.
+- Prices and the purchase limit are configuration (`config/blobworld.php`, `shop.blob_box`).
+- A purchase takes the coins and creates the new Blob Box in the same database transaction. The box is available at once, with the
+  same capacity as the starter boxes (one Blob).
+- The page shows the price, how many boxes were bought out of the limit, how many boxes the player owns, and why a purchase is not
+  possible (not enough coins, or the limit is reached). The breeding reward stays 10 coins per collected offspring.
+- Other products (for example fruits) can be added later without changing the shop structure. **Fruits are not sold yet**; their
+  price and availability stay open.
+Prices of other products remain open.
 
 ### Coin Ledger (implemented in Milestone 7)
 
@@ -525,9 +539,32 @@ Examples include
 
 Version 1 should begin with a small collection of achievements.
 
-Achievement rewards are credited when the achievement is unlocked.
+Achievement rewards (not used in V1) would be credited when the achievement is unlocked.
 
-Whether achievements can be completed more than once remains open.
+Version 1 achievements are unlocked once (see below). Whether future achievements can be completed more than once remains open.
+
+### Implemented Achievements (Milestone 9)
+
+Version 1 has exactly four achievements. They unlock automatically and each player can unlock each one **once**; the unlock date is stored.
+They award no coins and no items in V1 (this answers "Which achievements award coins?" for V1: none).
+
+| Achievement | Condition |
+|---|---|
+| Huge Blob | Breed a Blob whose inherited adult size is 2.0 |
+| Small Blob | Breed a Blob whose inherited adult size is 0.5 |
+| First Breed | Successfully breed and collect the first offspring |
+| Masterbreeder | Successfully breed and collect 100 offspring (progress is shown, for example 42 / 100) |
+
+- **"Offspring" are collected breeding sessions.** An uncollected, running or cancelled session counts for nothing, and starter
+  Blobs are not bred Blobs. Releasing an offspring changes nothing: it still counts, and unlocked achievements stay unlocked.
+- **Size comparison:** the *inherited adult size* (`genes.size`, never the current growth stage) is compared with the limits of the
+  size range. Sizes are rounded to 3 decimals *after* being clamped to 0.5 to 2.0, so a Blob that reaches a limit has exactly that
+  size. Huge Blob is `size >= 2.0` and Small Blob is `size <= 0.5` (the limits come from `blobworld.size`; a value beyond a limit
+  cannot occur). A size of 1.999 or 0.501 does not count.
+- Offspring collected before the achievements existed count as well: progress is derived from the existing breeding records, and
+  achievements are evaluated after every collection and when the Achievements page is opened.
+- The player sees a notification on the page they land on after collecting, and the Achievements page (`/achievements`) lists every
+  achievement with its icon (a placeholder emoji), locked or unlocked state, unlock date and progress.
 
 ## 14. Community Breeding Offers
 
@@ -660,10 +697,8 @@ independently; size variation is uniformly distributed.
 
 ### Economy
 
-- How much does an additional Blob Box cost?
+- (Decided) Blob Box prices are 50, 100 and 200 coins, see the Shop section.
 - How much do fruits cost?
-- Which achievements award coins?
-- Can achievements award coins more than once?
 
 ### Community
 

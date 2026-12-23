@@ -85,9 +85,9 @@ compose.yaml
 
 ## Status
 
-Milestones 1 to 8 are complete: foundation, 3D prototype, accounts and Blob data, habitats, genetics, nursery and growth, coins and inventory, and breeding.
+Milestones 1 to 9 are complete: foundation, 3D prototype, accounts and Blob data, habitats, genetics, nursery and growth, coins and inventory, breeding, and shop and achievements.
 Breeding uses the genetics service: offspring genes are generated once when a session starts.
-Milestone 9 (shop and achievements) is next.
+Milestone 10 (community) is next.
 
 Try the game pages at <http://localhost:8000/breeding> (Breeding Box and Nursery), <http://localhost:8000/boxes> and <http://localhost:8000/field> (log in first).
 The rendering prototype with performance numbers is at <http://localhost:8000/prototype/blobs> (local only).

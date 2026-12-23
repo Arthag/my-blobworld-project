@@ -360,3 +360,13 @@ Inheritance and mutation are calculated only in Laravel, in `app/Services/Geneti
 - `/breeding` (page `Breeding/Index`) offers parent selection or shows the running session with the curtain and countdown.
   `BreedingSessionResource` hides the offspring until the timer has finished.
 - Partial unique indexes enforce one active session per Blob and per player in the database.
+
+## Shop and Achievements
+
+- `Services\Shop\ShopService` sells `ShopProduct`s (V1: `BlobBoxProduct`). A purchase locks the player's row, debits coins with
+  `CoinService`, delivers the product (`HabitatService::addBlobBox()`) in one transaction. Prices and limits: `config/blobworld.php` `shop`.
+- `Services\Achievements\AchievementService` and the `Achievement` enum define and evaluate achievements from existing breeding records;
+  unlocks are rows of `user_achievements` (unique per player and achievement). `BreedingService::collectWithResult()` evaluates them inside
+  the collection transaction.
+- Routes: `GET /shop`, `POST /shop/{product}/purchase`, `GET /achievements`. API Resources: `ShopOfferResource`, `AchievementResource`;
+  TypeScript types `types/shop.ts` and `types/achievements.ts`. Shared flash props: `purchased` and `collected.achievements`.

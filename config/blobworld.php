@@ -27,6 +27,22 @@ return [
         'nursery' => 3,
     ],
 
+    // Shop (docs/decisions.md section 16). Blob Boxes are the only product in V1.
+    // Every player starts with `starter.blob_boxes` boxes; the price of the next box depends on how many
+    // extra boxes were already bought: prices[0] for the first purchase, and so on. If max_purchases is
+    // raised above the number of prices, the last price is used for the remaining purchases.
+    'shop' => [
+        'blob_box' => [
+            'max_purchases' => 3,
+            'prices' => [50, 100, 200],
+        ],
+    ],
+
+    // Achievements (docs/decisions.md section 16).
+    'achievements' => [
+        'masterbreeder_offspring' => 100,
+    ],
+
     // Breeding (docs/game-design.md section 6).
     'breeding' => [
         'duration_minutes' => 10,

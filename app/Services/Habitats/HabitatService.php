@@ -84,6 +84,26 @@ class HabitatService
     }
 
     /**
+     * Adds one more Blob Box for the player: the next position, with the configured capacity.
+     * Called by the shop after it has taken payment. The unique (user, type, position) index is the backstop
+     * against two boxes with one position.
+     */
+    public function addBlobBox(User $user): Habitat
+    {
+        return DB::transaction(function () use ($user) {
+            $position = (int) Habitat::query()
+                ->where('user_id', $user->id)->where('type', HabitatType::BlobBox)->max('position') + 1;
+
+            return Habitat::query()->create([
+                'user_id' => $user->id,
+                'type' => HabitatType::BlobBox,
+                'capacity' => (int) config('blobworld.capacity.blob_box'),
+                'position' => $position,
+            ]);
+        });
+    }
+
+    /**
      * A free Nursery slot for a newborn: the first of the player's Nurseries with room, as [habitat, slot],
      * or null when every Nursery is full. Locks the Nursery rows, so call it inside a transaction.
      * Newborns cannot arrive through move() (players may not move Blobs into the Nursery).

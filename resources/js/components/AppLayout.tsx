@@ -24,6 +24,8 @@ export default function AppLayout({ children }: AppLayoutProps) {
         { href: '/field', label: 'nav.field' },
         { href: '/blobs', label: 'nav.blobs' },
         { href: '/inventory', label: 'nav.inventory' },
+        { href: '/shop', label: 'nav.shop' },
+        { href: '/achievements', label: 'nav.achievements' },
     ];
     const path = page.url.split('?')[0] ?? '';
     const isActive = (href: string) => path === href || path.startsWith(`${href}/`);
@@ -54,7 +56,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
                                 >
                                     {t('coins.balance', { count: auth.user.coins })}
                                 </span>
-                                <span className="text-stone-500">{auth.user.name}</span>
+                                <span className="hidden text-stone-500 lg:inline">{auth.user.name}</span>
                                 <button
                                     type="button"
                                     onClick={() => router.post('/logout')}
@@ -95,6 +97,12 @@ export default function AppLayout({ children }: AppLayoutProps) {
                 <div role="status" data-testid="collected-message" className="relative z-10 border-b border-green-300 bg-green-100">
                     <div className="mx-auto max-w-6xl px-6 py-2 text-sm text-green-950">
                         {t('breeding.collected_message', { coins: flash.collected.coins })}
+                        {flash.collected.achievements.map((achievement) => (
+                            <p key={achievement.key} data-testid="achievement-unlocked" className="mt-1 font-semibold">
+                                {achievement.icon} {t('achievements.unlocked_message', { name: achievement.name })} –{' '}
+                                <Link href="/achievements" className="underline">{t('achievements.view')}</Link>
+                            </p>
+                        ))}
                     </div>
                 </div>
             )}
