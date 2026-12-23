@@ -70,7 +70,7 @@ Implemented with hard-coded data and no database. View it at <http://localhost:8
 - [x] Calculate age from birthday (server clock, UTC; `ageSeconds`, `adultAt`, `nextStageAt`; Nursery page reloads when the next stage is due)
 - [x] Adjust visual size by growth stage (`visualSize = genes.size x multiplier`; shared renderer, all pages)
 - [x] Allow moving adult Blobs (`/nursery` page with empty state, time to adulthood, "Ready to move"; existing move endpoint and `HabitatService`; EN/DE)
-- [x] Document breeding eligibility rules for Milestone 8 (`docs/game-design.md` section 7; breeding itself not implemented, relatives question stays open)
+- [x] Document breeding eligibility rules for Milestone 8 (`docs/game-design.md` section 7; breeding itself not implemented; the relatives question was decided in `docs/decisions.md` section 12)
 
 ## Milestone 7 — Coins and Inventory (complete)
 
@@ -79,15 +79,17 @@ Implemented with hard-coded data and no database. View it at <http://localhost:8
 - [x] Implement fruit items (initial catalog of four fruits, EN/DE, no effects; see `docs/decisions.md` 3.8)
 - [x] Implement releasing Blobs (`BlobReleaseService`, adults only, confirmation, one random fruit in the same transaction, ancestry preserved)
 
-## Milestone 8 — Breeding
+## Milestone 8 — Breeding (complete)
 
-- [ ] Implement parent selection
-- [ ] Implement Breeding Box
-- [ ] Show the parents' habitats (e.g. Blob Boxes) as locked with a "currently breeding" indicator while a session is active
-- [ ] Add 10-minute breeding timer (server timestamp, evaluated lazily)
-- [ ] Add curtain animation
-- [ ] Implement offspring collection (idempotent, transactional)
-- [ ] Award 10 coins
+Decisions are recorded in `docs/decisions.md` sections 12 and 13: genes are generated once at session start and hidden until the timer ends, the birthday is `ends_at` (also for late collection), siblings and parent-offspring pairs may breed in V1, a full Nursery rejects collection and keeps the session ready, no cancelling or cooldowns in V1, collection credits 10 coins in the same transaction.
+
+- [x] Implement parent selection (`/breeding`: female and male columns, ineligible Blobs disabled with a reason; the server enforces every rule)
+- [x] Implement Breeding Box (`BreedingService`, one pair at a time per player; parents stay in their habitats)
+- [x] Show the parents as locked with a "currently breeding" indicator while a session is active (existing `lockReason`/`isBreeding`, tested)
+- [x] Add 10-minute breeding timer (`ends_at`, evaluated lazily); offspring genes generated once at start and stored, hidden until ready
+- [x] Add curtain animation (CSS, closes while the timer runs, opens when ready; respects reduced motion)
+- [x] Implement offspring collection (one transaction; full Nursery rejects and keeps the session ready; repeats refused; birthday = `ends_at`)
+- [x] Award 10 coins (`CoinService`, inside the collection transaction)
 
 ## Milestone 9 — Shop and Achievements
 

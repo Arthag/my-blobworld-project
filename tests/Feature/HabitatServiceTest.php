@@ -12,6 +12,7 @@ use App\Models\Habitat;
 use App\Models\User;
 use App\Services\Habitats\HabitatService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Support\SessionData;
 use Tests\TestCase;
 
 class HabitatServiceTest extends TestCase
@@ -169,7 +170,7 @@ class HabitatServiceTest extends TestCase
         $box = $this->habitat(HabitatType::BlobBox);
         $mother = $this->blob(['gender' => BlobGender::Female]);
         $father = $this->blob(['gender' => BlobGender::Male]);
-        $session = BreedingSession::create([
+        $session = BreedingSession::create(SessionData::offspring() + [
             'user_id' => $this->user->id, 'mother_id' => $mother->id, 'father_id' => $father->id,
             'started_at' => now(), 'ends_at' => now()->addMinutes(10),
         ]);

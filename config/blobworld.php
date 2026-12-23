@@ -27,6 +27,12 @@ return [
         'nursery' => 3,
     ],
 
+    // Breeding (docs/game-design.md section 6).
+    'breeding' => [
+        'duration_minutes' => 10,
+        'reward_coins' => 10,
+    ],
+
     // A Blob is a baby until it is this many days old, then a juvenile until the second
     // value, and an adult from then on (docs/game-design.md section 7, proposed rules).
     'growth' => [

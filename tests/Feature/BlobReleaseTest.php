@@ -20,6 +20,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Support\SequenceRandomSource;
+use Tests\Support\SessionData;
 use Tests\TestCase;
 
 class BlobReleaseTest extends TestCase
@@ -209,7 +210,7 @@ class BlobReleaseTest extends TestCase
         $user = $this->player();
         $mother = $this->blobAged($user, 'P9D', 0, ['gender' => 'female']);
         $father = $this->blobAged($user, 'P9D', 1, ['gender' => 'male']);
-        BreedingSession::query()->create([
+        BreedingSession::query()->create(SessionData::offspring() + [
             'user_id' => $user->id, 'mother_id' => $mother->id, 'father_id' => $father->id,
             'status' => 'active', 'started_at' => $this->now, 'ends_at' => $this->now->addMinutes(10),
         ]);

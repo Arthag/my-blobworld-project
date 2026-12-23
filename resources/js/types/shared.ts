@@ -15,7 +15,7 @@ export interface SharedProps {
     appName: string;
     auth: { user: AuthUser | null };
     /** One-time messages from the previous request. */
-    flash: { released: ReleasedFlash | null };
+    flash: { released: ReleasedFlash | null; collected: { coins: number } | null };
     locale: Locale;
     locales: Locale[];
     /** Flattened dot keys of lang/{locale}/app.php, e.g. "nav.blobs". */

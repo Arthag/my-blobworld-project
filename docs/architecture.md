@@ -350,3 +350,13 @@ Inheritance and mutation are calculated only in Laravel, in `app/Services/Geneti
 - `app/Services/Habitats/BlobReleaseService` releases a Blob and adds the fruit reward in one transaction.
 - Routes: `GET /inventory`, `POST /blobs/{blob}/release`. Shared Inertia props gained `auth.user.coins` and `flash.released`.
 - `BlobResource` sends `releaseBlockReason`; `InventoryItemResource` sends translated item text.
+
+## Breeding
+
+- `Services\Breeding\BreedingService` starts and collects sessions. Starting checks the rules, generates the offspring once
+  with the genetics service and stores it in `breeding_sessions` (`offspring_gender`, `offspring_genes`). The birthday is `ends_at`.
+- Collecting runs in one transaction: Nursery Blob created, session marked collected, 10 coins credited through `CoinService`.
+  A full Nursery or a second request is refused without any change.
+- `/breeding` (page `Breeding/Index`) offers parent selection or shows the running session with the curtain and countdown.
+  `BreedingSessionResource` hides the offspring until the timer has finished.
+- Partial unique indexes enforce one active session per Blob and per player in the database.

@@ -213,13 +213,34 @@ The offspring's birthday is the scheduled completion time of the breeding sessio
 
 The breeding reward is credited once when the completed session is collected.
 
+### Offspring Generation and Collection (decided)
+
+- The offspring's genes (gender, colors, size, mesh and material) are generated **once, when the session starts**, with the
+  existing genetics service, and stored with the session. They are not regenerated when the page is refreshed, when the
+  timer finishes or when the player collects.
+- The offspring's birthday is the session's scheduled completion time (`ends_at`), even if the player collects later.
+- The generated appearance stays hidden from the player (it is not sent to the browser) until the timer has finished.
+- Collecting creates the offspring Blob in the Nursery, returns the parents to normal use and credits **10 coins**. The
+  Blob, the status change and the coins happen in one database transaction. Collecting the same session again creates no
+  second Blob and pays no second reward.
+- Only unicolor Blobs exist in V1. How gradient colors inherit stays open for Version 2.
+
+### Full Nursery and Late Collection (decided)
+
+- If the Nursery is full, collecting is rejected with a clear message. The session stays ready, the stored genes are kept, no coins
+  are paid and the parents stay unavailable until the collection succeeds. The player can collect as soon as a slot is free.
+- The offspring's birthday is always the session's end time, so a late-collected offspring can already be a juvenile or an adult.
+  An adult can leave the Nursery immediately.
+- Breeding sessions cannot be cancelled in V1, and there are no additional cooldowns.
+- Community breeding is Milestone 10.
+
 If a parent comes from a community breeding offer, the owning player's habitat arrangement should remain unchanged.
 
 The exact handling of a community parent's availability during breeding remains open.
 
 The Nursery must have space for the offspring before collection can finish.
 
-The exact capacity of the Nursery remains open.
+The Nursery holds 3 Blobs (decided, `config/blobworld.php`).
 
 ## 7. Nursery
 
@@ -267,19 +288,17 @@ Once a Blob becomes an adult, the player can
 
 Adults become eligible for breeding according to the breeding rules.
 
-### Breeding Eligibility (rules for Milestone 8)
+### Breeding Eligibility (decided, implemented in Milestone 8)
 
-These rules are decided but not implemented yet. The backend must enforce all of them when a breeding
-session starts (Milestone 8); the browser may only mirror them to disable choices.
+The backend enforces all of these when a breeding session starts; the browser only mirrors them to disable choices.
 
-- A breeding pair consists of one male and one female Blob.
-- Both Blobs must be adults (at least 3 days old).
+- A valid pair is one male and one female Blob. Both must be adults (at least 3 days old).
 - A Blob cannot breed with itself.
 - A Blob can take part in only one active breeding session at a time.
-- Both parents must be eligible: owned by the player (or offered in the community), not released and not
-  in another breeding session.
-
-Whether related Blobs may breed with each other is still open (section 19).
+- Released Blobs cannot breed.
+- Both parents must belong to the player (community parents stay open, see section 14).
+- **Relatives may breed in V1.** Siblings and parent-offspring pairs are allowed. Restrictions based on ancestry can be
+  considered in a future version.
 
 ## 8. Releasing Blobs
 
@@ -298,6 +317,7 @@ The released Blob should remain identifiable in historical parent relationships 
 - Only the owner can release a Blob, and only an **adult** (3 days or older). Babies and juveniles cannot be released.
 - A Blob in an active breeding session cannot be released. A Blob that is already released cannot be released again.
 - The player confirms first. The dialog says the Blob leaves their habitats permanently and that they receive a random fruit.
+- Releases are permanent: there is no undo. A page for released Blobs is not required in V1.
 - Releasing frees the habitat slot. The Blob's row stays (`released_at` is set, `habitat_id` and `slot` are cleared), so its
   parent links and its children's ancestry are kept. Released Blobs no longer appear in any habitat or list.
 - The fruit reward is chosen uniformly at random from the four fruits and added to the inventory in the **same database
@@ -426,7 +446,7 @@ The initial fruit catalog (decided in Milestone 7, see `docs/decisions.md` 3.8):
 | `fruit_black` | Black Fruit | Schwarze Frucht | black |
 | `fruit_bright` | Bright Fruit | Helle Frucht | yellow |
 
-Every fruit has the same chance (25%) of being the release reward. Fruit prices and any other source of fruits remain open.
+Every fruit has the same chance (25%) of being the release reward (decided). Fruit purchases and any other way to get fruits remain open for later milestones. Fruit effects during breeding stay out of scope until Version 2.
 The catalog is small on purpose; more fruits can be added later without changing the inventory.
 
 ### Version 2
@@ -616,11 +636,9 @@ Event mechanics and rewards remain open.
 ### Gameplay
 
 - How many Blobs does a new player receive?
-- How many newborn Blobs can the Nursery hold?
 - Can players rename Blobs?
-- Can related Blobs breed with each other? (open; decide before Milestone 8 starts the breeding rules)
-- Are there cooldowns between breeding sessions?
-- What happens if a parent is moved while a breeding session is active?
+- (Decided) A full Nursery rejects collection with a message and keeps the session ready; see `docs/decisions.md` section 13.
+- (Decided) Sessions cannot be cancelled in V1; there are no extra cooldowns in V1.
 
 ### Genetics
 

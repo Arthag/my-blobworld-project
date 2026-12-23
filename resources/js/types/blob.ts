@@ -15,6 +15,9 @@ export type BlobLockReason = 'released' | 'breeding' | 'nursery_not_adult';
 /** Reasons a Blob cannot be released (App\Services\Habitats\BlobReleaseService::blockReason). */
 export type BlobReleaseBlockReason = 'already_released' | 'breeding' | 'not_adult';
 
+/** Reasons a Blob cannot be a breeding parent, gender aside (App\Services\Breeding\BreedingService::blockReason). */
+export type BlobBreedBlockReason = 'released' | 'already_breeding' | 'not_adult';
+
 /** Derived by Laravel from the birthday, never stored. */
 export type GrowthStage = 'baby' | 'juvenile' | 'adult';
 
@@ -59,6 +62,8 @@ export interface Blob {
     lockReason: BlobLockReason | null;
     /** Why the Blob cannot be released right now, or null when it can. Decided by Laravel. */
     releaseBlockReason: BlobReleaseBlockReason | null;
+    /** Why the Blob cannot be a breeding parent right now (gender aside), or null. */
+    breedBlockReason: BlobBreedBlockReason | null;
 }
 
 /** What the 3D renderer needs to draw a Blob. */

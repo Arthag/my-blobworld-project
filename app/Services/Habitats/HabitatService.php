@@ -7,6 +7,7 @@ use App\Enums\HabitatType;
 use App\Exceptions\BlobMoveException;
 use App\Models\Blob;
 use App\Models\Habitat;
+use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -80,6 +81,29 @@ class HabitatService
 
             return $blob->load('habitat');
         });
+    }
+
+    /**
+     * A free Nursery slot for a newborn: the first of the player's Nurseries with room, as [habitat, slot],
+     * or null when every Nursery is full. Locks the Nursery rows, so call it inside a transaction.
+     * Newborns cannot arrive through move() (players may not move Blobs into the Nursery).
+     *
+     * @return array{0: Habitat, 1: int}|null
+     */
+    public function reserveNurserySlot(User $user): ?array
+    {
+        $nurseries = Habitat::query()
+            ->where('user_id', $user->id)->where('type', HabitatType::Nursery)
+            ->orderBy('position')->lockForUpdate()->get();
+
+        foreach ($nurseries as $nursery) {
+            $slot = $this->firstFreeSlot($nursery);
+            if ($slot !== null) {
+                return [$nursery, $slot];
+            }
+        }
+
+        return null;
     }
 
     /** Lowest free slot below the capacity, or null when the habitat is full. */

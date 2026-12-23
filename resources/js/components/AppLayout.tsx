@@ -29,6 +29,9 @@ export default function AppLayout({ children }: AppLayoutProps) {
                                 <Link href="/nursery" className="font-medium text-stone-700 hover:underline">
                                     {t('nav.nursery')}
                                 </Link>
+                                <Link href="/breeding" className="font-medium text-stone-700 hover:underline">
+                                    {t('nav.breeding')}
+                                </Link>
                                 <Link href="/boxes" className="font-medium text-stone-700 hover:underline">
                                     {t('nav.boxes')}
                                 </Link>
@@ -85,6 +88,13 @@ export default function AppLayout({ children }: AppLayoutProps) {
                     </div>
                 </nav>
             </header>
+            {flash.collected && (
+                <div role="status" data-testid="collected-message" className="relative z-10 border-b border-green-300 bg-green-100">
+                    <div className="mx-auto max-w-6xl px-6 py-2 text-sm text-green-950">
+                        {t('breeding.collected_message', { coins: flash.collected.coins })}
+                    </div>
+                </div>
+            )}
             {flash.released && (
                 <div role="status" data-testid="release-message" className="relative z-10 border-b border-green-300 bg-green-100">
                     <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-6 py-2 text-sm text-green-950">

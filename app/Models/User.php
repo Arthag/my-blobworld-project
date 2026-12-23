@@ -37,6 +37,12 @@ class User extends Authenticatable
         return $this->hasMany(Blob::class);
     }
 
+    /** @return HasMany<BreedingSession, $this> */
+    public function breedingSessions(): HasMany
+    {
+        return $this->hasMany(BreedingSession::class);
+    }
+
     /** @return HasMany<Habitat, $this> */
     public function habitats(): HasMany
     {

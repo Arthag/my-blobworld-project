@@ -12,6 +12,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\SessionData;
 use Tests\TestCase;
 
 /**
@@ -136,21 +137,21 @@ class BlobSchemaTest extends TestCase
         $father = Blob::factory()->for($user, 'owner')->create(['gender' => BlobGender::Male]);
         $start = CarbonImmutable::parse('2026-06-01 12:00:00', 'UTC');
 
-        $session = BreedingSession::create([
+        $session = BreedingSession::create(SessionData::offspring() + [
             'user_id' => $user->id, 'mother_id' => $mother->id, 'father_id' => $father->id,
             'started_at' => $start, 'ends_at' => $start->addMinutes(10),
         ]);
         $this->assertSame(BreedingSessionStatus::Active, $session->fresh()->status);
 
-        $this->assertRejected(fn () => BreedingSession::create([
+        $this->assertRejected(fn () => BreedingSession::create(SessionData::offspring() + [
             'user_id' => $user->id, 'mother_id' => $mother->id, 'father_id' => $mother->id,
             'started_at' => $start, 'ends_at' => $start->addMinutes(10),
         ]));
-        $this->assertRejected(fn () => BreedingSession::create([
+        $this->assertRejected(fn () => BreedingSession::create(SessionData::offspring() + [
             'user_id' => $user->id, 'mother_id' => $mother->id, 'father_id' => $father->id,
             'started_at' => $start, 'ends_at' => $start,
         ]));
-        $this->assertRejected(fn () => BreedingSession::create([
+        $this->assertRejected(fn () => BreedingSession::create(SessionData::offspring() + [
             'user_id' => $user->id, 'mother_id' => $mother->id, 'father_id' => null,
             'started_at' => $start, 'ends_at' => $start->addMinutes(10),
         ]));
@@ -177,7 +178,7 @@ class BlobSchemaTest extends TestCase
         $father = Blob::factory()->for($user, 'owner')->create(['gender' => BlobGender::Male]);
         $start = CarbonImmutable::parse('2026-06-01 12:00:00', 'UTC');
 
-        $this->assertRejected(fn () => BreedingSession::create([
+        $this->assertRejected(fn () => BreedingSession::create(SessionData::offspring() + [
             'user_id' => $user->id, 'mother_id' => $mother->id, 'father_id' => $father->id,
             'started_at' => $start, 'ends_at' => $start->addMinutes(10),
             'status' => BreedingSessionStatus::Collected,

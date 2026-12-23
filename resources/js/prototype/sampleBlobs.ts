@@ -37,6 +37,7 @@ function sample(
         isBreeding: false,
         lockReason: null,
         releaseBlockReason: null,
+        breedBlockReason: null,
         motherId: null,
         fatherId: null,
     };

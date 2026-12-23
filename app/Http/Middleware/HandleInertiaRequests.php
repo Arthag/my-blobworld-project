@@ -49,7 +49,10 @@ class HandleInertiaRequests extends Middleware
                 ] : null,
             ],
             // One-time messages, e.g. the fruit received for releasing a Blob.
-            'flash' => ['released' => fn () => $request->session()->get('released')],
+            'flash' => [
+                'released' => fn () => $request->session()->get('released'),
+                'collected' => fn () => $request->session()->get('collected'),
+            ],
             'locale' => app()->getLocale(),
             'locales' => config('blobworld.locales'),
             'translations' => fn () => TranslationBundle::forCurrentLocale(),

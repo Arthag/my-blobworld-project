@@ -1,0 +1,171 @@
+<?php
+
+namespace App\Services\Breeding;
+
+use App\Enums\BlobGender;
+use App\Enums\BreedingSessionStatus;
+use App\Enums\CoinReason;
+use App\Enums\GrowthStage;
+use App\Exceptions\BreedingException;
+use App\Models\Blob;
+use App\Models\BreedingSession;
+use App\Models\User;
+use App\Services\Economy\CoinService;
+use App\Services\Genetics\OffspringGenerator;
+use App\Services\Habitats\HabitatService;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Starts and collects breeding sessions (docs/decisions.md sections 12 and 13).
+ *
+ * start():   checks the rules, generates the offspring once with the genetics service and stores it
+ *            with the session. The birthday of the offspring is the scheduled end of the session.
+ * collect(): in one transaction creates the offspring Blob in the Nursery, marks the session collected
+ *            (which frees the parents) and credits the reward. A second request is refused.
+ */
+class BreedingService
+{
+    public function __construct(
+        private readonly OffspringGenerator $generator,
+        private readonly HabitatService $habitats,
+        private readonly CoinService $coins,
+    ) {}
+
+    /**
+     * Why this Blob cannot be a parent right now, ignoring gender and owner. Null when it can.
+     *
+     * @return BreedingException::*|null
+     */
+    public function blockReason(Blob $blob): ?string
+    {
+        if ($blob->isReleased()) {
+            return BreedingException::RELEASED;
+        }
+
+        if ($blob->isBreeding()) {
+            return BreedingException::ALREADY_BREEDING;
+        }
+
+        if ($blob->growthStage() !== GrowthStage::Adult) {
+            return BreedingException::NOT_ADULT;
+        }
+
+        return null;
+    }
+
+    /** The player's running (not yet collected) session, if any. */
+    public function activeSession(User $user): ?BreedingSession
+    {
+        return BreedingSession::query()
+            ->where('user_id', $user->id)->where('status', BreedingSessionStatus::Active)->first();
+    }
+
+    /**
+     * @throws BreedingException
+     */
+    public function start(User $user, Blob $mother, Blob $father): BreedingSession
+    {
+        if ($mother->id === $father->id) {
+            throw new BreedingException(BreedingException::SAME_BLOB);
+        }
+
+        try {
+            return DB::transaction(function () use ($user, $mother, $father) {
+                // Lock both parents in id order, so two requests can never wait on each other.
+                $locked = Blob::query()->whereIn('id', [$mother->id, $father->id])->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+                $mother = $locked->get($mother->id) ?? throw new BreedingException(BreedingException::NOT_OWNER);
+                $father = $locked->get($father->id) ?? throw new BreedingException(BreedingException::NOT_OWNER);
+
+                foreach ([$mother, $father] as $parent) {
+                    if ($parent->user_id !== $user->id) {
+                        throw new BreedingException(BreedingException::NOT_OWNER);
+                    }
+                }
+                if ($mother->gender !== BlobGender::Female || $father->gender !== BlobGender::Male) {
+                    throw new BreedingException(BreedingException::WRONG_GENDER);
+                }
+                foreach ([$mother, $father] as $parent) {
+                    if ($reason = $this->blockReason($parent)) {
+                        throw new BreedingException($reason);
+                    }
+                }
+                // The Breeding Box holds one pair until the offspring is collected.
+                if ($this->activeSession($user) !== null) {
+                    throw new BreedingException(BreedingException::BOX_BUSY);
+                }
+
+                $startedAt = Date::now();
+                $endsAt = $startedAt->copy()->addMinutes((int) config('blobworld.breeding.duration_minutes'));
+                $offspring = $this->generator->generate($mother->genes, $father->genes, $mother->id, $father->id, $endsAt);
+
+                return BreedingSession::query()->create([
+                    'user_id' => $user->id,
+                    'mother_id' => $mother->id,
+                    'father_id' => $father->id,
+                    'offspring_gender' => $offspring->gender,
+                    'offspring_genes' => $offspring->genes,
+                    'started_at' => $startedAt,
+                    'ends_at' => $endsAt,
+                    'status' => BreedingSessionStatus::Active,
+                ]);
+            });
+        } catch (UniqueConstraintViolationException) {
+            // Two requests raced past the checks; the database allows only one active session.
+            throw new BreedingException(BreedingException::BOX_BUSY);
+        }
+    }
+
+    /**
+     * Creates the offspring in the Nursery and pays the reward. Returns the new Blob.
+     *
+     * @throws BreedingException
+     */
+    public function collect(User $user, BreedingSession $session): Blob
+    {
+        return DB::transaction(function () use ($user, $session) {
+            $session = BreedingSession::query()->lockForUpdate()->findOrFail($session->id);
+
+            if ($session->user_id !== $user->id) {
+                throw new BreedingException(BreedingException::NOT_OWNER);
+            }
+            if ($session->status !== BreedingSessionStatus::Active) {
+                throw new BreedingException(BreedingException::ALREADY_COLLECTED);
+            }
+            if (! $session->isReady()) {
+                throw new BreedingException(BreedingException::NOT_READY);
+            }
+
+            $place = $this->habitats->reserveNurserySlot($user);
+            if ($place === null) {
+                // Nothing has been written: the session stays ready and the stored genes stay as they are.
+                throw new BreedingException(BreedingException::NURSERY_FULL);
+            }
+            [$nursery, $slot] = $place;
+
+            // The birthday is the scheduled end, even when the player collects later.
+            $blob = Blob::query()->create([
+                'user_id' => $user->id,
+                'name' => null,
+                'gender' => $session->offspring_gender,
+                'birthday' => $session->ends_at,
+                'genes' => $session->offspring_genes,
+                'mother_id' => $session->mother_id,
+                'father_id' => $session->father_id,
+                'habitat_id' => $nursery->id,
+                'slot' => $slot,
+            ]);
+
+            $session->update([
+                'offspring_id' => $blob->id,
+                'status' => BreedingSessionStatus::Collected,
+                'collected_at' => Date::now(),
+            ]);
+
+            $this->coins->credit($user, (int) config('blobworld.breeding.reward_coins'), CoinReason::BreedingReward);
+
+            return $blob;
+        });
+    }
+}

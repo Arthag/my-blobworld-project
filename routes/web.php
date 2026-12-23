@@ -5,6 +5,7 @@ use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\BlobController;
 use App\Http\Controllers\BlobMoveController;
 use App\Http\Controllers\BlobReleaseController;
+use App\Http\Controllers\BreedingController;
 use App\Http\Controllers\HabitatPagesController;
 use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\LocaleController;
@@ -33,6 +34,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/blobs', [BlobController::class, 'index'])->name('blobs.index');
     Route::post('/blobs/{blob}/move', BlobMoveController::class)->name('blobs.move');
     Route::post('/blobs/{blob}/release', BlobReleaseController::class)->name('blobs.release');
+    Route::get('/breeding', [BreedingController::class, 'index'])->name('breeding.index');
+    Route::post('/breeding', [BreedingController::class, 'store'])->name('breeding.store');
+    Route::post('/breeding/{session}/collect', [BreedingController::class, 'collect'])->name('breeding.collect');
     Route::get('/inventory', [InventoryController::class, 'index'])->name('inventory.index');
     Route::get('/nursery', [HabitatPagesController::class, 'nursery'])->name('nursery.index');
     Route::get('/boxes', [HabitatPagesController::class, 'boxes'])->name('boxes.index');

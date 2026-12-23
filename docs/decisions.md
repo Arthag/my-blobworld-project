@@ -157,8 +157,7 @@ PHP value object and in the TypeScript type.
 
 - **Randomness:** decided: an injected `RandomSource` (3.7).
 - **Color arithmetic:** decided: HEX storage, HSL mutation (3.7).
-- **When offspring genes are rolled:** at session start (deterministic, stored) or at collection?
-  Proposal: at session start.
+- **When offspring genes are rolled:** decided in section 12: once at session start, stored with the session.
 
 ### 3.3 Needed before Milestone 8 (Breeding)
 
@@ -441,8 +440,8 @@ prototype render. Change them freely (all values are in `resources/js/components
   when no Blob is in the Nursery.
 - **Breeding eligibility** (one male and one female, both adults, no self-breeding, one active session per
   Blob) is documented in `docs/game-design.md` section 7 for Milestone 8. It is not implemented yet.
-- **Still open:** may related Blobs breed with each other? Not decided and not enforced; it must be decided
-  before the Milestone 8 breeding rules are written. Also open: other visual changes by growth stage, and
+- **Related Blobs:** decided later in section 12 (siblings and parent-offspring pairs may breed in V1). Still open: other visual
+  changes by growth stage, and
   whether adult age should ever count from something other than the birthday.
 
 ## 11. Milestone 7 decisions: coins, inventory, fruits and releasing (decided)
@@ -478,3 +477,106 @@ prototype render. Change them freely (all values are in `resources/js/components
 - **Release button** is shown on the Nursery, Blob Boxes and Open Field tiles, with an inline confirmation.
 - **Still open:** whether fruit prices exist and where else fruits come from; fruit effects (Version 2); whether released
   Blobs can ever be shown in a family tree view; whether a release can be undone (currently no); the exact meaning of "10%" fruit strength.
+
+## 12. Pre-Milestone 8 decisions (decided)
+
+Recorded before the breeding work starts. They answer open questions from earlier sections.
+
+1. **Fruits.** The four fruits stay (3.8). Each has a 25% chance on release. Buying fruits or getting them in other ways
+   is open for later milestones. Fruit effects during breeding stay out of scope until Version 2.
+2. **Breeding reward.** 10 coins when the player collects the offspring, credited with `CoinService::credit(..., CoinReason::BreedingReward)`
+   **inside the collection transaction**. A repeated collection request creates no second offspring and pays no second reward
+   (see the Milestone 8 plan below).
+3. **Releases are permanent.** Released Blob rows and parent links stay for ancestry. No page for released Blobs in V1.
+4. **Breeding eligibility.** One male and one female, both adults (at least 3 days), no self-breeding, one active session per
+   Blob, released Blobs cannot breed. **Siblings and parent-offspring pairs are allowed in V1**; ancestry restrictions may come
+   later. This closes the "related Blobs" question.
+5. **Offspring genes are generated once, at session start**, persisted with the session, and never regenerated (refresh, timer end
+   and collection only read them). The birthday is the scheduled completion time (`ends_at`). The generated appearance is hidden
+   from the player until the timer has finished. This closes 3.2 "when offspring genes are rolled".
+6. **Gradients.** V1 is unicolor only. Gradient inheritance stays open for Version 2; the existing `colors` array is reused.
+7. **Postponed** (separate tasks, no decision needed): real-GPU and phone performance measurements, mobile navigation improvements.
+   The shared Three.js renderer stays.
+
+### Still open after this section
+
+- Community breeding (availability of a community parent, offers, prices, rewards, concurrency).
+- Cooldowns between breeding sessions.
+- Cancelling a running session (the `cancelled` status exists, the rule does not).
+- Nursery full at collection (proposal: refuse the collection with a message; the session stays collectable).
+- Fruit prices and other sources of fruits; fruit effects and their strength (Version 2).
+- Gradient inheritance and the maximum number of colors per model; mutations of mesh and material.
+- Renaming Blobs; extra visual changes by growth stage; achievements and their rewards.
+
+### Review of the existing code for Milestone 8
+
+| Component | Ready? | What Milestone 8 needs |
+|---|---|---|
+| `BreedingSession` model and table | Mostly | Add storage for the generated offspring (see below); add partial unique indexes for "one active session per Blob"; `isReady()` already derives readiness from `ends_at`. |
+| Genetics service | Yes | `OffspringGenerator::generate(motherGenes, fatherGenes, motherId, fatherId, ends_at)` is the call; nothing to change. |
+| `HabitatService` | Mostly | Parents already stay in their habitats and `lockReason()` already blocks moving Blobs in an active session. Needs a method that places the newborn in the Nursery (today `move()` refuses the Nursery as a target on purpose). |
+| `CoinService` | Yes | Credit 10 coins in the collection transaction. |
+| Nursery and growth | Yes | A newborn with `birthday = ends_at` is a baby (or older, if collected late). |
+| `BlobResource` and TS types | Mostly | `isBreeding` and `lockReason: breeding` exist. Add a `BreedingSessionResource` and TS type that never contain the stored genes. |
+| `BlobReleaseService` | Yes | Already refuses Blobs in an active session. |
+
+### Proposed implementation of Milestone 8 (not started)
+
+- **Migration:** add to `breeding_sessions` the columns `offspring_gender` (checked like `blobs.gender`) and `offspring_genes` (jsonb object)
+  for the data generated at start; the birthday is `ends_at`, so no column. Add two partial unique indexes
+  (`mother_id` and `father_id` where `status = 'active'`) as the database backstop for "one active session per Blob". The comment in the
+  Milestone 3 migration that kept this open referred to community parents, which are out of scope; the comment is updated.
+- **`BreedingService::start(User, Blob mother, Blob father)`:** one transaction; lock both Blob rows in id order; check eligibility
+  (owner, adult, one male and one female, not the same Blob, not released, no active session); generate offspring with the injected
+  `RandomSource` and `OffspringGenerator`; insert the session with `started_at = now()`, `ends_at = now() + duration` and the stored
+  offspring data. Duration (10 minutes) and reward (10 coins) go into `config/blobworld.php` (`breeding`).
+- **`BreedingService::collect(User, BreedingSession)`:** one transaction; lock the session row; refuse if not the player's, not ready
+  (`now() < ends_at`) or not `active`; place a new Blob built from the stored data in the first free Nursery slot (refuse with a message
+  when the Nursery is full, nothing is changed); set `offspring_id`, `status = collected`, `collected_at`; credit 10 coins. A second
+  request finds `status = collected` and is refused, so no second Blob or reward can exist (`offspring_id` is also unique).
+- **Hiding:** `BreedingSessionResource` sends parents, `startedAt`, `endsAt`, status and readiness, and sends the offspring only
+  after collection (as a normal Blob). The stored genes are never in any response. The server clock decides readiness.
+- **Pages:** a Breeding Box page with parent selection (only eligible Blobs offered, reasons shown for others), the countdown and the
+  curtain animation (curtain open/closed derived from `endsAt` and the server time, with a reload at `endsAt` like the Nursery);
+  parents in their habitats show "currently breeding".
+- **Tests:** eligibility rules, one session per Blob, stored genes unchanged across refresh, timer end and collection, birthday equals
+  `ends_at`, hidden appearance, early collection refused, idempotent collection (one Blob, one reward), full Nursery, rollback when the
+  reward fails, localized messages. Time and randomness are controlled.
+
+## 13. Final Milestone 8 decisions (decided)
+
+These confirm the proposals of section 12.
+
+- **Full Nursery at collection:** collection is rejected with a clear message. The session stays `active` and ready, the stored
+  offspring genes are unchanged, no coins are paid, and the parents stay unavailable for another session. The player can collect
+  once a Nursery slot is free.
+- **Late collection:** the offspring's birthday is always the session's `ends_at`, and its growth stage is calculated from that
+  timestamp. A late-collected offspring can already be a juvenile or an adult; an adult can leave the Nursery immediately.
+- **No cancelling in V1.** The `cancelled` status stays in the schema but nothing sets it.
+- **No extra cooldowns in V1** beyond "one active session per Blob" and the 10-minute duration.
+- **Community breeding** is Milestone 10. **Achievements** are Milestone 9. Fruit prices and other ways to get fruits stay open;
+  fruit effects and gradients stay reserved for Version 2. Renaming Blobs may become a separate feature.
+- **One transaction.** Collecting creates the offspring Blob in the Nursery, marks the session collected (which frees the parents
+  for new sessions and for moving and releasing) and credits 10 coins. If any step fails, nothing is kept.
+
+## 14. Milestone 8 implementation notes
+
+- **Schema (migration `2026_12_26_100000`):** `breeding_sessions.offspring_gender` and `offspring_genes` (both required, checked), plus
+  partial unique indexes on `mother_id`, `father_id` and `user_id` for rows with `status = 'active'`. The model hides both columns from
+  serialization.
+- **Assumption (not in the game design text): one session per player at a time.** The game design gives a player one Breeding Box,
+  and the Box holds one pair until the offspring is collected (also after the timer ended). A second start gets the message "The
+  Breeding Box is busy". The `breeding_sessions_one_active_per_player` index backs this. If more Breeding Boxes are ever sold
+  (Milestone 9 decides what is for sale), this rule and index change.
+- **Gender roles:** the mother must be the female and the father the male; the request carries `mother_id` and `father_id`.
+- **Services:** `Services\Breeding\BreedingService` (`start`, `collect`, `blockReason`, `activeSession`) reuses `OffspringGenerator`
+  (with the injected `RandomSource`), `HabitatService::reserveNurserySlot()` (new; locks the player's Nursery rows and returns the first
+  free slot) and `CoinService::credit()`. Settings are in `config/blobworld.php` (`breeding.duration_minutes`, `breeding.reward_coins`).
+- **Collection transaction:** lock the session row, check owner, status and readiness, reserve a Nursery slot, create the Blob
+  (`name` null, `birthday = ends_at`, stored genes and gender, parents), mark the session collected (which releases the parents) and
+  credit the coins. A full Nursery throws before anything is written. Any later failure rolls everything back (tested).
+- **Visibility:** `BreedingSessionResource` sends `offspring` only when `ready`. While the timer runs, no response contains the genes
+  (tested). Once ready, the player sees the offspring behind the opening curtain before collecting.
+- **Browser:** the countdown starts from the server's `secondsRemaining` and asks Laravel again when it reaches zero. Collecting
+  redirects to the Nursery with a one-time message (`flash.collected`).
+- **Parents are "returned" implicitly:** they never leave their habitats; the session just stops locking them.
