@@ -81,3 +81,11 @@ Read the relevant documentation before implementing features.
 - Use Tailwind CSS for styling.
 - Support normal and Gloom display modes.
 - Support German and English translations.
+
+## Three.js Rendering
+
+- Use a shared WebGLRenderer for all visible Blobs on a page.
+- Each BlobViewer represents an individual Blob's appearance.
+- Use a centralized rendering loop.
+- Support up to 30 simultaneously visible Blobs.
+- Keep rendering separate from breeding and inheritance logic.

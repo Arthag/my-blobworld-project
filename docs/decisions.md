@@ -78,10 +78,24 @@ Each item has a proposal. None is implemented unless stated.
 - **Coin ledger:** Proposal: an append-only `coin_transactions` table; the balance is derived from
   it or cached and checked against it.
 
-### 3.4 Later
+### 3.4 Three.js Rendering Strategy (decided)
 
-- **Rendering:** one shared Three.js renderer or one per Blob Box? Several WebGL contexts per page
-  are limited by browsers. To be decided in Milestone 2 and re-checked in Milestone 4 (many Blobs).
+- **Decision:** One shared Three.js WebGLRenderer per page.
+- **Reason:** Blobworld may display 20–30 Blobs simultaneously.
+  A shared renderer reduces WebGL context usage.
+- **Implementation:** Use one canvas with viewports and scissor
+  rectangles for individual Blob Boxes.
+- **Customization:** Each Blob has independent geometry, materials,
+  colors, size, eyes, and animation state.
+- **Components:** Use a reusable TypeScript BlobViewer component
+  coordinated by a central rendering system.
+- **Performance:** Render only visible Blobs and handle scrolling
+  and resizing.
+- **Validation:** Implement in Milestone 2 and evaluate performance
+  with 30 distinct Blobs in Milestone 4.
+
+### 3.5 Later
+
 - **Gloom lighting in Three.js:** emissive material vs. a separate light setup.
 - **Deployment, CI, error tracking:** not decided; out of scope for the first milestones.
 - **Anti-abuse for community offers:** rate limits, reporting. Depends on the open community questions.

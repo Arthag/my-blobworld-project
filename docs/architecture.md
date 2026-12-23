@@ -66,6 +66,23 @@ Three.js handles
 - Lighting
 - Animations
 
+### Three.js Rendering
+
+Decided: one shared `WebGLRenderer` and one canvas per page. See `docs/decisions.md` section 3.4.
+
+- A page with several Blobs (Blob Boxes, Open Field, Nursery) does not create one WebGL context per Blob.
+  Browsers limit the number of active contexts, and a page may show 20 to 30 Blobs.
+- The shared canvas draws each Blob into its own viewport and scissor rectangle.
+- A central rendering system owns the renderer and a single render loop.
+- A reusable `BlobViewer` React component (`.tsx`) represents one Blob. It registers its screen area
+  with the rendering system and receives the Blob's attributes as props.
+- Every Blob keeps its own geometry, materials, colors, size, eyes and animation state.
+- Only visible Blobs are rendered. Scrolling and resizing update the viewports.
+- Rendering code is separate from game rules. It reads Blob attributes and never calculates breeding
+  or inheritance.
+- The approach is implemented in Milestone 2 and its performance is checked with 30 distinct Blobs
+  in Milestone 4.
+
 ## Application Communication
 
 Laravel and React communicate through Inertia.js.
@@ -201,6 +218,7 @@ The example types may evolve as the game design develops.
 - Use Laravel migrations for database changes.
 - Use TypeScript for frontend data structures and component props.
 - Reuse Three.js rendering components where possible.
+- Use one shared Three.js renderer per page, not one per Blob.
 - Keep dependency versions reproducible through lock files.
 - Document development commands in README.md.
 - Keep project documentation in English.
