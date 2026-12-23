@@ -107,4 +107,25 @@ them, write the assumption down in this file first (section 5).
 
 ## 5. Assumptions log
 
-No gameplay assumptions have been made yet.
+Prototype defaults from Milestone 2. They answer no open design question; they only let the
+prototype render. Change them freely (all values are in `resources/js/components/blobs/constants.ts`).
+
+- **Gloom look:** the body uses the Gloom color as base and emissive color (strength 0.75), the scene
+  lights drop to near zero and the viewer background turns dark navy. No bloom. This is *not* the
+  answer to "how strong should the Gloom glow appear".
+- **Barky surface:** procedural bump map, no image assets.
+- **Gradient color model:** not rendered; falls back to the first color.
+- **Animations:** only idle (breathing, small bob, blinking). Which animations Blobs support stays open.
+- **Growth stage:** `BlobViewer` accepts a `scale` multiplier but nothing uses it before Milestone 6.
+- **Invalid colors:** anything that is not `#rgb` or `#rrggbb` renders as neutral gray instead of failing.
+
+## 6. Rendering notes (Milestone 2)
+
+- The shared canvas is fixed to the viewport and sits **behind** page content. Every ancestor of a
+  `BlobViewer` must have a transparent background, otherwise it paints over the Blob. Each viewer
+  draws its own background (cream with lights on, navy in Gloom).
+- Three.js adds about 350 kB (gzip about 110 kB) to the main bundle, and Vite warns about chunk size.
+  Code-splitting the Blob components is a possible later optimisation; nothing is done yet.
+- Frontend tests: there is no JavaScript test runner yet. Rendering was verified manually and with a
+  headless browser. A runner (Vitest) should be added with the first pure frontend logic worth testing.
+- The prototype route `/prototype/blobs` exists only in the `local` and `testing` environments.

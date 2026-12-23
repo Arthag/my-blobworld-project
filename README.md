@@ -70,12 +70,15 @@ app/Services/{Genetics,Breeding}/               game rules (empty until Mileston
 docker/                                         PHP Dockerfile, PostgreSQL init script
 resources/js/app.tsx                            Inertia entry point
 resources/js/pages/                             one .tsx file per Inertia page
-resources/js/components/blobs/                  Three.js Blob components (Milestone 2)
+resources/js/components/blobs/                  shared Three.js renderer, BlobViewer, Blob model
+resources/js/prototype/                         hard-coded sample Blobs (Milestone 2 only)
 resources/js/types/                             shared TypeScript types
 compose.yaml
 ```
 
 ## Status
 
-Milestone 1 (foundation) is complete. Milestone 2 (3D Blob prototype) is next.
+Milestones 1 (foundation) and 2 (3D Blob prototype) are complete. Milestone 3 (accounts and Blob data) is next.
+
+See the Blob prototype at <http://localhost:8000/prototype/blobs> (local environment only).
 See [PLAN.md](PLAN.md).

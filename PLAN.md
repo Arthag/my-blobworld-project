@@ -16,19 +16,21 @@ because Breeding depends on all three.
 - [x] Review documentation and record decisions (`docs/decisions.md`)
 - [x] Add a first feature test (home page renders the Inertia component)
 
-## Milestone 2 — 3D Blob Prototype
+## Milestone 2 — 3D Blob Prototype (complete)
 
-Ready to start. Three.js and the base `Blob` types are installed. `resources/js/components/blobs/`
-is empty and waiting. The prototype uses hard-coded data; no database is involved.
+Implemented with hard-coded data and no database. View it at <http://localhost:8000/prototype/blobs>
+(local and testing environments only). Shared renderer: `resources/js/components/blobs/`.
 
-- [ ] Decide: one shared renderer or one canvas per Blob (see `docs/decisions.md` 3.4)
-- [ ] Render a round Blob using Three.js
-- [ ] Add two eyes
-- [ ] Add a simple idle animation
-- [ ] Support configurable colors
-- [ ] Support Gloom colors
-- [ ] Add smooth, barky and shiny materials
-- [ ] Add size variation
+- [x] Shared renderer: one canvas, viewport and scissor per Blob, `BlobViewer` component (`docs/decisions.md` 3.4)
+- [x] Render a round Blob using Three.js
+- [x] Add two eyes
+- [x] Add a simple idle animation
+- [x] Support configurable colors
+- [x] Support Gloom colors
+- [x] Add smooth, barky and shiny materials
+- [x] Add size variation
+- [x] Prototype page with inspector (color, Gloom color, material, size, lights) and a 30-Blob stress view
+- [x] Verified in headless Chromium: 1 canvas for 31 viewers, no console errors, scrolling and both lighting modes
 
 ## Milestone 3 — Accounts and Blob Data
 
