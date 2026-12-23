@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\SetLocale;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -12,9 +14,12 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // SetLocale must run before HandleInertiaRequests so shared translations use the right locale.
         $middleware->web(append: [
-            \App\Http\Middleware\HandleInertiaRequests::class,
+            SetLocale::class,
+            HandleInertiaRequests::class,
         ]);
+        $middleware->redirectUsersTo('/blobs');
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

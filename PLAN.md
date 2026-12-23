@@ -32,22 +32,24 @@ Implemented with hard-coded data and no database. View it at <http://localhost:8
 - [x] Prototype page with inspector (color, Gloom color, material, size, lights) and a 30-Blob stress view
 - [x] Verified in headless Chromium: 1 canvas for 31 viewers, no console errors, scrolling and both lighting modes
 
-## Milestone 3 — Accounts and Blob Data
+## Milestone 3 — Accounts and Blob Data (complete)
 
-- [ ] Authentication (register, login, logout)
-- [ ] Localization mechanism (English and German files, locale shared with React)
-- [ ] Create Blob database models
-- [ ] Add database migrations (genes as JSONB, parents, owner, location, `released_at`)
-- [ ] Define TypeScript types matching the Laravel API Resources
-- [ ] Create example Blobs
-- [ ] Display stored Blobs in React
+- [x] Authentication (register, login, logout), session based; email verification and password reset are out of scope
+- [x] Localization mechanism (Laravel lang files shared through Inertia, English and German, language switch)
+- [x] Create Blob database models (Blob, Habitat, BreedingSession, User)
+- [x] Add database migrations (JSONB genes, nullable parents, owner, habitat + slot, `released_at`, breeding sessions)
+- [x] Define TypeScript types matching the Laravel API Resources
+- [x] Create example Blobs (`DemoSeeder`, local only)
+- [x] Display stored Blobs in React (`/blobs`)
+- [x] Derive growth stage from the birthday (displayed; visual size is Milestone 6)
+- [x] Habitat structure with per-habitat capacity; the database guarantees one Blob per slot and same-owner placement
 
 ## Milestone 4 — Habitats
 
 - [ ] Implement Blob Boxes
 - [ ] Implement lighting controls
 - [ ] Implement Open Field
-- [ ] Enforce habitat capacity
+- [ ] Enforce habitat capacity (habitat service: lock the habitat row, pick a free slot below `capacity`; the database cannot check this)
 - [ ] Allow moving eligible Blobs
 
 ## Milestone 5 — Genetics
@@ -76,6 +78,7 @@ Implemented with hard-coded data and no database. View it at <http://localhost:8
 
 - [ ] Implement parent selection
 - [ ] Implement Breeding Box
+- [ ] Show the parents' habitats (e.g. Blob Boxes) as locked with a "currently breeding" indicator while a session is active
 - [ ] Add 10-minute breeding timer (server timestamp, evaluated lazily)
 - [ ] Add curtain animation
 - [ ] Implement offspring collection (idempotent, transactional)

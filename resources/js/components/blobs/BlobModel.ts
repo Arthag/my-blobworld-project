@@ -13,7 +13,7 @@ import {
     SphereGeometry,
 } from 'three';
 
-import type { Blob, LightingMode } from '@/types/blob';
+import type { BlobAppearance, LightingMode } from '@/types/blob';
 
 import { primaryColor, parseColor } from './colors';
 import {
@@ -86,10 +86,10 @@ export class BlobModel {
     private readonly phase: number;
     private size = 1;
     private scale = 1;
-    private blob: Blob;
+    private blob: BlobAppearance;
     private lighting: LightingMode;
 
-    constructor(blob: Blob, lighting: LightingMode, scale = 1) {
+    constructor(blob: BlobAppearance, lighting: LightingMode, scale = 1) {
         this.blob = blob;
         this.lighting = lighting;
         this.scale = scale;
@@ -129,7 +129,7 @@ export class BlobModel {
     }
 
     /** Replaces the displayed Blob, e.g. after the player edits colors in the prototype. */
-    update(blob: Blob, lighting: LightingMode, scale = 1): void {
+    update(blob: BlobAppearance, lighting: LightingMode, scale = 1): void {
         this.blob = blob;
         this.lighting = lighting;
         this.scale = scale;

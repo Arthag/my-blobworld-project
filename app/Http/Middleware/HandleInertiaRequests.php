@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\TranslationBundle;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -27,17 +28,28 @@ class HandleInertiaRequests extends Middleware
     }
 
     /**
-     * Define the props that are shared by default.
-     *
-     * @see https://inertiajs.com/shared-data
+     * Props shared with every page. Mirrored by `SharedProps` in resources/js/types/shared.ts:
+     * change both together.
      *
      * @return array<string, mixed>
      */
     public function share(Request $request): array
     {
+        $user = $request->user();
+
         return [
             ...parent::share($request),
-            //
+            'appName' => config('app.name'),
+            'auth' => [
+                'user' => $user ? [
+                    'id' => $user->id,
+                    'name' => $user->name,
+                    'email' => $user->email,
+                ] : null,
+            ],
+            'locale' => app()->getLocale(),
+            'locales' => config('blobworld.locales'),
+            'translations' => fn () => TranslationBundle::forCurrentLocale(),
         ];
     }
 }

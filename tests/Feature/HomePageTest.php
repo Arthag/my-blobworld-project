@@ -13,6 +13,7 @@ class HomePageTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Welcome')
-                ->where('appName', config('app.name')));
+                ->where('appName', config('app.name'))
+                ->where('auth.user', null));
     }
 }

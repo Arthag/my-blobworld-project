@@ -19,7 +19,7 @@ The frontend and backend live in the same repository.
 
 Laravel handles
 
-- Player accounts
+- Player accounts (session authentication; email verification and password reset come later)
 - Blob creation and management
 - Genetic inheritance
 - Random mutations
@@ -99,24 +99,49 @@ A separate REST API is not required for the initial web application.
 
 ## Database
 
-PostgreSQL stores persistent game data.
+PostgreSQL stores persistent game data. IDs are auto-increment integers. All timestamps are
+`timestamptz`, written by the server in UTC.
 
-Initial entities include
+Entities
 
-- Users
+- Users (with a saved `locale`)
 - Blobs
-- Blob boxes
+- Habitats (Blob Boxes, Nursery, Open Field)
 - Breeding sessions
-- Nursery entries
-- Open Field entries
-- Inventory items
-- Achievements
-- Breeding offers
-- Coin transactions
+- Inventory items (planned)
+- Achievements (planned)
+- Breeding offers (planned)
+- Coin transactions (planned)
 
-Parent relationships are stored using references to existing Blob IDs.
+### Blobs
 
-Genetic properties can be stored in PostgreSQL JSONB columns where flexibility is useful.
+- Relational columns: owner, name, gender, birthday, parents, location, release state.
+- Appearance genes are one JSONB column (`genes`), read and written through the `BlobGenes` value object.
+- `mother_id` and `father_id` are nullable references to `blobs.id`. Blobs are never hard-deleted: a
+  released Blob gets `released_at`, so descendants keep their ancestry.
+- The growth stage is not stored. It is derived from `birthday` and the server clock.
+
+### Habitats and capacity
+
+Blob Boxes, the Nursery and the Open Field are rows in `habitats`, each with its own `capacity`.
+A Blob's location is `blobs.habitat_id` (a real foreign key) plus `blobs.slot`.
+
+- `UNIQUE (habitat_id, slot)`: the database refuses a second Blob in a slot.
+- A composite foreign key `(user_id, habitat_id)` keeps a Blob inside its owner's habitats.
+- `slot < capacity` cannot be a database constraint; the habitat service (Milestone 4) enforces it
+  while holding a row lock on the habitat.
+- A polymorphic `location_type` / `location_id` was rejected because PostgreSQL cannot enforce
+  foreign keys on it.
+
+The Breeding Box is not a habitat. Parents stay in their habitat while a session runs.
+
+### Breeding sessions
+
+`breeding_sessions` holds the two parents (`mother_id`, `father_id`), `started_at`, `ends_at`,
+`collected_at`, a nullable `offspring_id` and a `status` (`active`, `collected`, `cancelled`).
+"Ready to collect" is derived from `ends_at`, so no scheduler is needed.
+
+See `docs/decisions.md` 3.1 for the reasoning.
 
 ## Docker
 
@@ -229,6 +254,8 @@ The example types may evolve as the game design develops.
 blobworld/
 ├── app/
 │   ├── Models/
+│   ├── Enums/
+│   ├── ValueObjects/
 │   ├── Http/
 │   │   └── Controllers/
 │   └── Services/
@@ -263,3 +290,14 @@ blobworld/
 - Additional body shapes
 - Additional color models
 - Additional surface materials
+
+## Authentication, Localization and Shared Props
+
+- Laravel session authentication. Login, registration and logout are plain Inertia pages in
+  `resources/js/pages/Auth/`. Email verification and password reset are not implemented yet.
+- Every page receives the shared props `appName`, `auth.user`, `locale`, `locales` and `translations`
+  (see `HandleInertiaRequests` and `resources/js/types/shared.ts`).
+- UI strings live in `lang/{en,de}/app.php` and reach React as flattened dot keys. The `useTranslation`
+  hook looks them up. The locale comes from the signed-in user, then the session, then the default.
+- Data that React displays is produced by Laravel API Resources (`BlobResource`, `HabitatResource`),
+  and the matching TypeScript types in `resources/js/types/` are written by hand.

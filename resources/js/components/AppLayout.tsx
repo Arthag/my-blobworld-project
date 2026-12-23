@@ -1,0 +1,72 @@
+import { Link, router, usePage } from '@inertiajs/react';
+import type { ReactNode } from 'react';
+
+import { useTranslation } from '@/hooks/useTranslation';
+import type { SharedProps } from '@/types/shared';
+
+interface AppLayoutProps {
+    children: ReactNode;
+}
+
+/**
+ * Page frame: cream background, header with navigation and language switch.
+ * The background is a fixed layer *behind* the shared Blob canvas, and the header and content sit
+ * above it. Do not give wrappers around a BlobViewer a background (see BlobViewer).
+ */
+export default function AppLayout({ children }: AppLayoutProps) {
+    const { auth, appName, locales, locale } = usePage<SharedProps>().props;
+    const { t } = useTranslation();
+
+    return (
+        <>
+            <div className="fixed inset-0 -z-10 bg-amber-50" />
+            <header className="relative z-10 border-b border-amber-200 bg-amber-50/90">
+                <nav className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-6 py-3">
+                    <Link href="/" className="text-xl font-bold text-stone-800">{appName}</Link>
+                    <div className="flex flex-wrap items-center gap-4 text-sm">
+                        {auth.user ? (
+                            <>
+                                <Link href="/blobs" className="font-medium text-stone-700 hover:underline">
+                                    {t('nav.blobs')}
+                                </Link>
+                                <span className="text-stone-500">{auth.user.name}</span>
+                                <button
+                                    type="button"
+                                    onClick={() => router.post('/logout')}
+                                    className="rounded-full border border-stone-400 px-3 py-1 hover:bg-white"
+                                >
+                                    {t('nav.logout')}
+                                </button>
+                            </>
+                        ) : (
+                            <>
+                                <Link href="/login" className="font-medium text-stone-700 hover:underline">
+                                    {t('nav.login')}
+                                </Link>
+                                <Link href="/register" className="rounded-full bg-stone-800 px-3 py-1 font-medium text-white">
+                                    {t('nav.register')}
+                                </Link>
+                            </>
+                        )}
+                        <div className="flex gap-1" role="group" aria-label={t('nav.language')}>
+                            {locales.map((code) => (
+                                <button
+                                    key={code}
+                                    type="button"
+                                    aria-pressed={code === locale}
+                                    onClick={() => router.post('/locale', { locale: code }, { preserveScroll: true })}
+                                    className={`rounded px-2 py-1 text-xs font-semibold uppercase ${
+                                        code === locale ? 'bg-stone-800 text-white' : 'text-stone-600 hover:bg-white'
+                                    }`}
+                                >
+                                    {code}
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+                </nav>
+            </header>
+            <div className="relative z-10 text-stone-800">{children}</div>
+        </>
+    );
+}

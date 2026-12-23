@@ -26,6 +26,9 @@ function sample(
             meshMaterialModel,
             size,
         },
+        growthStage: 'adult',
+        habitatId: null,
+        slot: null,
         motherId: null,
         fatherId: null,
     };

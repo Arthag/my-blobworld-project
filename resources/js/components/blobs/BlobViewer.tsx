@@ -1,12 +1,12 @@
 import { useEffect, useRef } from 'react';
 
-import type { Blob, LightingMode } from '@/types/blob';
+import type { BlobAppearance, LightingMode } from '@/types/blob';
 
 import { BlobModel } from './BlobModel';
 import { useBlobRenderSystem } from './BlobRenderProvider';
 
 interface BlobViewerProps {
-    blob: Blob;
+    blob: BlobAppearance;
     lighting?: LightingMode;
     /** Multiplier on the adult size, reserved for growth stages (Milestone 6). */
     scale?: number;

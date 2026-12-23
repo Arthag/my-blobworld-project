@@ -27,10 +27,11 @@ cp .env.example .env
 docker compose up -d --build
 docker compose exec app composer install      # first time only
 docker compose exec app php artisan key:generate   # first time only
-docker compose exec app php artisan migrate
+docker compose exec app php artisan migrate --seed   # --seed adds demo data (local only)
 ```
 
-Then open <http://localhost:8000>.
+Then open <http://localhost:8000>. With the demo data you can log in as `demo@blobworld.test` / `password`,
+or create your own account (new accounts get empty habitats and no Blobs).
 
 The `vite` container runs `npm install` on every start, then the dev server with hot reload
 (<http://localhost:5173>). The first start takes a minute before the page styles appear.
@@ -50,6 +51,7 @@ Ports can be changed with `APP_PORT`, `VITE_PORT` and `DB_FORWARD_PORT` in the s
 ```bash
 docker compose exec app php artisan test        # PHPUnit (uses database blobworld_testing)
 docker compose exec app php artisan migrate     # run migrations
+docker compose exec app php artisan migrate:fresh --seed   # reset the database with demo data
 docker compose exec app php vendor/bin/pint     # PHP code style
 docker compose exec vite npm run typecheck      # TypeScript check
 docker compose exec vite npm run build          # typecheck + production build
@@ -66,10 +68,14 @@ If your volume is older, run `docker compose down -v` once, or create it by hand
 
 ```text
 app/Http/Middleware/HandleInertiaRequests.php   Inertia setup
-app/Services/{Genetics,Breeding}/               game rules (empty until Milestones 5 and 8)
+app/Models, app/Enums, app/ValueObjects          Blob, Habitat, BreedingSession, BlobGenes
+app/Http/Resources/                             the shapes React receives (mirrored in resources/js/types/)
+app/Services/{Players,Genetics,Breeding}/       game rules (Genetics and Breeding are empty until Milestones 5 and 8)
+lang/{en,de}/app.php                            UI translations shared with React
+config/blobworld.php                            balancing values and placeholders for open decisions
 docker/                                         PHP Dockerfile, PostgreSQL init script
 resources/js/app.tsx                            Inertia entry point
-resources/js/pages/                             one .tsx file per Inertia page
+resources/js/pages/                             one .tsx file per Inertia page (Auth/, Blobs/, Prototype/)
 resources/js/components/blobs/                  shared Three.js renderer, BlobViewer, Blob model
 resources/js/prototype/                         hard-coded sample Blobs (Milestone 2 only)
 resources/js/types/                             shared TypeScript types
@@ -78,7 +84,8 @@ compose.yaml
 
 ## Status
 
-Milestones 1 (foundation) and 2 (3D Blob prototype) are complete. Milestone 3 (accounts and Blob data) is next.
+Milestones 1 (foundation), 2 (3D Blob prototype) and 3 (accounts and Blob data) are complete.
+Milestone 4 (habitats) is next.
 
 See the Blob prototype at <http://localhost:8000/prototype/blobs> (local environment only).
 See [PLAN.md](PLAN.md).
