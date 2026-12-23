@@ -166,7 +166,7 @@ PHP value object and in the TypeScript type.
   (`now() >= completes_at`). No queue worker is required for the timer.
 - **Collecting twice:** collection must be idempotent and run in a database transaction with a row
   lock, so the 10-coin reward is credited exactly once.
-- **Coin ledger:** Proposal: an append-only `coin_transactions` table; the balance is derived from
+- **Coin ledger:** decided in Milestone 7 (3.8). Proposal was: an append-only `coin_transactions` table; the balance is derived from
   it or cached and checked against it.
 
 ### 3.4 Three.js Rendering Strategy (decided)
@@ -444,3 +444,37 @@ prototype render. Change them freely (all values are in `resources/js/components
 - **Still open:** may related Blobs breed with each other? Not decided and not enforced; it must be decided
   before the Milestone 8 breeding rules are written. Also open: other visual changes by growth stage, and
   whether adult age should ever count from something other than the birthday.
+
+## 11. Milestone 7 decisions: coins, inventory, fruits and releasing (decided)
+
+### 3.8 Details
+
+- **Coin ledger.** `coin_transactions(id, user_id, amount, balance_after, reason, created_at)`: whole numbers, `amount <> 0`
+  (positive credit, negative debit), `balance_after >= 0`, no `updated_at`. A PostgreSQL trigger rejects any UPDATE or DELETE,
+  and the model also throws, so history cannot be rewritten. `reason` is text backed by the `CoinReason` enum
+  (`breeding_reward`, `achievement_reward`, `box_purchase`); add cases when later milestones need them.
+- **Cached balance.** `users.coins` (CHECK `>= 0`) holds the balance so the navigation needs no sum. `CoinService` is the only
+  writer: in one transaction it locks the user row, checks the new balance, updates `users.coins` and inserts the ledger row.
+  An overdraw throws `InsufficientCoinsException` and writes nothing. The ledger sum equals the balance (tested).
+- **Idempotency is the caller's job.** `CoinService` does not know which event it pays for. Milestone 8 must credit the
+  breeding reward inside the collection transaction that marks the session collected (3.3).
+- **Item definitions vs. ownership.** `items(key, category, sort_order)` are definitions; names and descriptions are translations
+  in `lang/{locale}/items.php` keyed by `items.key`, so the server sends translated text. `inventory_items(user_id, item_id,
+  quantity)` has a unique pair and CHECK `quantity >= 0`. A new category is a new `ItemCategory` case plus rows.
+- **Inventory operations are atomic single statements** (`INSERT ... ON CONFLICT DO UPDATE` and `UPDATE ... WHERE quantity >= ?`),
+  so concurrent requests cannot lose updates or go negative. Only `InventoryService` writes.
+- **Initial fruit catalog** (the game design only proposed Blue Moon, Rainbow, Black and Bright as Version 2 effects):
+  `fruit_blue_moon`, `fruit_rainbow`, `fruit_black`, `fruit_bright`, shown as "Blue Moon Fruit", "Rainbow Fruit", "Black Fruit",
+  "Bright Fruit" (German: Blaumondfrucht, Regenbogenfrucht, Schwarze Frucht, Helle Frucht). Rows are created by the migration and
+  mirrored by `FruitType`; a test keeps them in sync. Fruits do nothing in Version 1 and no genetics code reads them.
+- **Reward selection:** uniform, one `Dice::pick` over `FruitType::cases()` using the injected `RandomSource` (tests script it).
+  Draw order: 0 to 0.25 Blue Moon, then Rainbow, Black, Bright.
+- **Releasing** is `BlobReleaseService::release()`: one transaction, row lock on the Blob, eligibility (owner, not released, not
+  breeding, adult), then clear `habitat_id`/`slot`, set `released_at` (server time), add the fruit. If the reward fails, the release
+  rolls back (tested). Repeated requests are refused as "already released", so nothing is paid twice. The controller looks the Blob
+  up among the player's own Blobs including released ones, so another player's Blob is a 404 and a repeat gets a clear message.
+- **Browser feedback.** `BlobResource` sends `releaseBlockReason` so React hides the button for ineligible Blobs. The shared Inertia
+  props now include `auth.user.coins` and a one-time `flash.released` (blob and fruit names, already translated).
+- **Release button** is shown on the Nursery, Blob Boxes and Open Field tiles, with an inline confirmation.
+- **Still open:** whether fruit prices exist and where else fruits come from; fruit effects (Version 2); whether released
+  Blobs can ever be shown in a family tree view; whether a release can be undone (currently no); the exact meaning of "10%" fruit strength.

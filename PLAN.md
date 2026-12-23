@@ -72,12 +72,12 @@ Implemented with hard-coded data and no database. View it at <http://localhost:8
 - [x] Allow moving adult Blobs (`/nursery` page with empty state, time to adulthood, "Ready to move"; existing move endpoint and `HabitatService`; EN/DE)
 - [x] Document breeding eligibility rules for Milestone 8 (`docs/game-design.md` section 7; breeding itself not implemented, relatives question stays open)
 
-## Milestone 7 — Coins and Inventory
+## Milestone 7 — Coins and Inventory (complete)
 
-- [ ] Implement coins (append-only transaction ledger)
-- [ ] Implement inventory
-- [ ] Implement fruit items (fruit types are an open question)
-- [ ] Implement releasing Blobs (fruit reward, ancestry preserved)
+- [x] Implement coins (append-only ledger `coin_transactions` guarded by a trigger, cached `users.coins`, `CoinService`, balance in the navigation; no rewards or purchases yet)
+- [x] Implement inventory (`items` definitions, `inventory_items` quantities, `InventoryService`, `/inventory` page with empty state)
+- [x] Implement fruit items (initial catalog of four fruits, EN/DE, no effects; see `docs/decisions.md` 3.8)
+- [x] Implement releasing Blobs (`BlobReleaseService`, adults only, confirmation, one random fruit in the same transaction, ancestry preserved)
 
 ## Milestone 8 — Breeding
 

@@ -5,6 +5,7 @@ import AppLayout from '@/components/AppLayout';
 import { BlobRenderProvider, BlobViewer } from '@/components/blobs';
 import LightSwitch from '@/components/habitats/LightSwitch';
 import MoveBlobControl from '@/components/habitats/MoveBlobControl';
+import ReleaseBlobControl from '@/components/habitats/ReleaseBlobControl';
 import { useBlobLabels } from '@/hooks/useBlobLabels';
 import { useTranslation } from '@/hooks/useTranslation';
 import type { Blob, LightingMode } from '@/types/blob';
@@ -53,6 +54,7 @@ export default function Field({ habitats, blobs }: FieldProps) {
                                             {t(`gender.${blob.gender}`)} · {ageLabel(blob)}
                                         </p>
                                         <MoveBlobControl blob={blob} habitats={habitats} />
+                                        <ReleaseBlobControl blob={blob} />
                                     </>
                                 ) : (
                                     <div className="flex h-36 items-center justify-center rounded-lg border-2 border-dashed border-amber-300 text-xs text-stone-500">

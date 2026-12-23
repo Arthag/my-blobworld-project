@@ -5,6 +5,7 @@
 return [
     'nav' => [
         'nursery' => 'Nursery',
+        'inventory' => 'Inventory',
         'boxes' => 'Blob Boxes',
         'field' => 'Open Field',
         'blobs' => 'My Blobs',
@@ -43,6 +44,7 @@ return [
     'habitat' => [
         'blob_box' => 'Blob Box :position',
         'nursery' => 'Nursery',
+        'inventory' => 'Inventory',
         'open_field' => 'Open Field',
         'occupancy' => ':occupied / :capacity',
     ],
@@ -68,6 +70,27 @@ return [
         'unit_hours' => ':count h',
         'unit_minutes' => ':count min',
         'less_than_minute' => 'less than a minute',
+    ],
+    'inventory' => [
+        'title' => 'Inventory',
+        'intro' => 'Fruits and other items you have collected. Fruits have no effect yet.',
+        'empty' => 'Your inventory is empty. Release an adult Blob to receive a fruit.',
+        'quantity' => 'Owned',
+    ],
+    'coins' => [
+        'label' => 'Coins',
+        'balance' => ':count coins',
+    ],
+    'release' => [
+        'action' => 'Release…',
+        'title' => 'Release :name?',
+        'body' => ':name will leave your habitats permanently. You will receive a random fruit as a thank-you gift.',
+        'confirm' => 'Release Blob',
+        'cancel' => 'Keep Blob',
+        'working' => 'Releasing…',
+        'success' => ':blob was released. You received: :fruit.',
+        'dismiss' => 'Dismiss',
+        'view_inventory' => 'View inventory',
     ],
     'lights' => [
         'on' => 'Lights on',

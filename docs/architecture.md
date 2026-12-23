@@ -341,3 +341,12 @@ Inheritance and mutation are calculated only in Laravel, in `app/Services/Geneti
   renderer.
 - `/nursery` (`HabitatPagesController::nursery`, page `Habitats/Nursery`) lists the Nursery Blobs and reuses
   `MoveBlobControl` and the existing move endpoint. `useGrowthRefresh` reloads the Blobs when the next stage is due.
+
+## Coins, Inventory and Releasing
+
+- `app/Services/Economy/CoinService` is the only writer of coins: ledger row plus cached balance in one transaction.
+  `InventoryService` is the only writer of inventory quantities. Both are reusable by Milestones 8 and 9.
+- Tables: `coin_transactions` (append-only, trigger-protected), `users.coins`, `items` (definitions), `inventory_items` (quantities).
+- `app/Services/Habitats/BlobReleaseService` releases a Blob and adds the fruit reward in one transaction.
+- Routes: `GET /inventory`, `POST /blobs/{blob}/release`. Shared Inertia props gained `auth.user.coins` and `flash.released`.
+- `BlobResource` sends `releaseBlockReason`; `InventoryItemResource` sends translated item text.

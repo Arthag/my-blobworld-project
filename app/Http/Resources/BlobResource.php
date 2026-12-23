@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Models\Blob;
+use App\Services\Habitats\BlobReleaseService;
 use App\Services\Habitats\HabitatService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -39,6 +40,8 @@ class BlobResource extends JsonResource
             'isBreeding' => $this->isBreeding(),
             // Why the Blob cannot be moved right now, or null. The server decides; React only shows it.
             'lockReason' => app(HabitatService::class)->lockReason($this->resource),
+            // Why the Blob cannot be released right now, or null when it can.
+            'releaseBlockReason' => app(BlobReleaseService::class)->blockReason($this->resource),
         ];
     }
 }

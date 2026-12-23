@@ -45,8 +45,11 @@ class HandleInertiaRequests extends Middleware
                     'id' => $user->id,
                     'name' => $user->name,
                     'email' => $user->email,
+                    'coins' => (int) $user->coins,
                 ] : null,
             ],
+            // One-time messages, e.g. the fruit received for releasing a Blob.
+            'flash' => ['released' => fn () => $request->session()->get('released')],
             'locale' => app()->getLocale(),
             'locales' => config('blobworld.locales'),
             'translations' => fn () => TranslationBundle::forCurrentLocale(),

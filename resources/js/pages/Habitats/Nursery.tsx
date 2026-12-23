@@ -5,6 +5,7 @@ import AppLayout from '@/components/AppLayout';
 import { BlobRenderProvider, BlobViewer } from '@/components/blobs';
 import LightSwitch from '@/components/habitats/LightSwitch';
 import MoveBlobControl from '@/components/habitats/MoveBlobControl';
+import ReleaseBlobControl from '@/components/habitats/ReleaseBlobControl';
 import { useBlobLabels } from '@/hooks/useBlobLabels';
 import { useGrowthRefresh } from '@/hooks/useGrowthRefresh';
 import { useTranslation } from '@/hooks/useTranslation';
@@ -80,6 +81,7 @@ export default function Nursery({ habitats, blobs }: NurseryProps) {
                                                 </p>
                                             )}
                                             <MoveBlobControl blob={blob} habitats={habitats} />
+                                            <ReleaseBlobControl blob={blob} />
                                         </div>
                                     </div>
                                 ) : (

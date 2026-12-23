@@ -4,7 +4,9 @@ use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\BlobController;
 use App\Http\Controllers\BlobMoveController;
+use App\Http\Controllers\BlobReleaseController;
 use App\Http\Controllers\HabitatPagesController;
+use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\LocaleController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -30,6 +32,8 @@ Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
     Route::get('/blobs', [BlobController::class, 'index'])->name('blobs.index');
     Route::post('/blobs/{blob}/move', BlobMoveController::class)->name('blobs.move');
+    Route::post('/blobs/{blob}/release', BlobReleaseController::class)->name('blobs.release');
+    Route::get('/inventory', [InventoryController::class, 'index'])->name('inventory.index');
     Route::get('/nursery', [HabitatPagesController::class, 'nursery'])->name('nursery.index');
     Route::get('/boxes', [HabitatPagesController::class, 'boxes'])->name('boxes.index');
     Route::get('/field', [HabitatPagesController::class, 'field'])->name('field.index');

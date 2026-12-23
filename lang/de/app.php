@@ -4,6 +4,7 @@
 return [
     'nav' => [
         'nursery' => 'Kinderstube',
+        'inventory' => 'Inventar',
         'boxes' => 'Blob-Boxen',
         'field' => 'Freifläche',
         'blobs' => 'Meine Blobs',
@@ -42,6 +43,7 @@ return [
     'habitat' => [
         'blob_box' => 'Blob-Box :position',
         'nursery' => 'Kinderstube',
+        'inventory' => 'Inventar',
         'open_field' => 'Freifläche',
         'occupancy' => ':occupied / :capacity',
     ],
@@ -67,6 +69,27 @@ return [
         'unit_hours' => ':count Std.',
         'unit_minutes' => ':count Min.',
         'less_than_minute' => 'weniger als einer Minute',
+    ],
+    'inventory' => [
+        'title' => 'Inventar',
+        'intro' => 'Früchte und andere Gegenstände, die du gesammelt hast. Früchte haben noch keine Wirkung.',
+        'empty' => 'Dein Inventar ist leer. Lass einen erwachsenen Blob frei, um eine Frucht zu erhalten.',
+        'quantity' => 'Besitz',
+    ],
+    'coins' => [
+        'label' => 'Münzen',
+        'balance' => ':count Münzen',
+    ],
+    'release' => [
+        'action' => 'Freilassen…',
+        'title' => ':name freilassen?',
+        'body' => ':name verlässt deine Lebensräume für immer. Als Dankeschön erhältst du eine zufällige Frucht.',
+        'confirm' => 'Blob freilassen',
+        'cancel' => 'Blob behalten',
+        'working' => 'Wird freigelassen…',
+        'success' => ':blob wurde freigelassen. Du hast erhalten: :fruit.',
+        'dismiss' => 'Schließen',
+        'view_inventory' => 'Inventar ansehen',
     ],
     'lights' => [
         'on' => 'Licht an',

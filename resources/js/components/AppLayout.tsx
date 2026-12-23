@@ -14,7 +14,7 @@ interface AppLayoutProps {
  * above it. Do not give wrappers around a BlobViewer a background (see BlobViewer).
  */
 export default function AppLayout({ children }: AppLayoutProps) {
-    const { auth, appName, locales, locale } = usePage<SharedProps>().props;
+    const { auth, appName, locales, locale, flash } = usePage<SharedProps>().props;
     const { t } = useTranslation();
 
     return (
@@ -38,6 +38,16 @@ export default function AppLayout({ children }: AppLayoutProps) {
                                 <Link href="/blobs" className="font-medium text-stone-700 hover:underline">
                                     {t('nav.blobs')}
                                 </Link>
+                                <Link href="/inventory" className="font-medium text-stone-700 hover:underline">
+                                    {t('nav.inventory')}
+                                </Link>
+                                <span
+                                    data-testid="coin-balance"
+                                    title={t('coins.label')}
+                                    className="rounded-full bg-amber-200 px-3 py-1 font-semibold text-amber-950"
+                                >
+                                    {t('coins.balance', { count: auth.user.coins })}
+                                </span>
                                 <span className="text-stone-500">{auth.user.name}</span>
                                 <button
                                     type="button"
@@ -75,6 +85,14 @@ export default function AppLayout({ children }: AppLayoutProps) {
                     </div>
                 </nav>
             </header>
+            {flash.released && (
+                <div role="status" data-testid="release-message" className="relative z-10 border-b border-green-300 bg-green-100">
+                    <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-6 py-2 text-sm text-green-950">
+                        <p>{t('release.success', { blob: flash.released.blobName, fruit: flash.released.fruitName })}</p>
+                        <Link href="/inventory" className="font-medium underline">{t('release.view_inventory')}</Link>
+                    </div>
+                </div>
+            )}
             <div className="relative z-10 text-stone-800">{children}</div>
         </>
     );

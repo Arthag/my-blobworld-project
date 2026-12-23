@@ -85,9 +85,9 @@ compose.yaml
 
 ## Status
 
-Milestones 1 (foundation), 2 (3D Blob prototype), 3 (accounts and Blob data), 4 (habitats), 5 (genetics) and 6 (nursery and growth) are complete.
+Milestones 1 (foundation), 2 (3D Blob prototype), 3 (accounts and Blob data), 4 (habitats), 5 (genetics), 6 (nursery and growth) and 7 (coins, inventory, releasing) are complete.
 Genetics is a tested service; nothing in the game uses it until Milestone 8 (breeding).
-Milestone 7 (coins and inventory) is next.
+Milestone 8 (breeding) is next.
 
 Try the game pages at <http://localhost:8000/boxes> and <http://localhost:8000/field> (log in first).
 The rendering prototype with performance numbers is at <http://localhost:8000/prototype/blobs> (local only).

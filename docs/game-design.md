@@ -293,6 +293,17 @@ The fruit is added to the player's inventory.
 
 The released Blob should remain identifiable in historical parent relationships so that descendants retain their ancestry.
 
+### Release Rules (implemented in Milestone 7)
+
+- Only the owner can release a Blob, and only an **adult** (3 days or older). Babies and juveniles cannot be released.
+- A Blob in an active breeding session cannot be released. A Blob that is already released cannot be released again.
+- The player confirms first. The dialog says the Blob leaves their habitats permanently and that they receive a random fruit.
+- Releasing frees the habitat slot. The Blob's row stays (`released_at` is set, `habitat_id` and `slot` are cleared), so its
+  parent links and its children's ancestry are kept. Released Blobs no longer appear in any habitat or list.
+- The fruit reward is chosen uniformly at random from the four fruits and added to the inventory in the **same database
+  transaction** as the release. A repeated request is refused because the Blob is already released, so the reward is paid once.
+- After a release the page shows which fruit was received, with a link to the inventory.
+
 ## 9. Genetics and Inheritance
 
 ### General Rules
@@ -406,7 +417,17 @@ Players receive a random fruit when releasing a Blob.
 
 Fruits have no effect on breeding in Version 1.
 
-The initial fruit types and their names remain to be decided.
+The initial fruit catalog (decided in Milestone 7, see `docs/decisions.md` 3.8):
+
+| Key | English | German | Placeholder color |
+|---|---|---|---|
+| `fruit_blue_moon` | Blue Moon Fruit | Blaumondfrucht | blue |
+| `fruit_rainbow` | Rainbow Fruit | Regenbogenfrucht | pink |
+| `fruit_black` | Black Fruit | Schwarze Frucht | black |
+| `fruit_bright` | Bright Fruit | Helle Frucht | yellow |
+
+Every fruit has the same chance (25%) of being the release reward. Fruit prices and any other source of fruits remain open.
+The catalog is small on purpose; more fruits can be added later without changing the inventory.
 
 ### Version 2
 
@@ -437,6 +458,11 @@ Players can view their collected fruit types and quantities.
 
 The inventory should support additional item types in future versions.
 
+The inventory page (`/inventory`) lists every item the player owns with its name, description, image (a colored
+placeholder until images exist) and quantity. Identical items are one entry with a quantity, and an empty inventory
+shows an empty state. Item definitions (`items`) are separate from what players own (`inventory_items`), and an
+item category (currently only `fruit`) can be added without changing the structure.
+
 ## 12. Coins
 
 Coins are the main in-game currency.
@@ -453,6 +479,13 @@ Players earn coins through breeding and achievements.
 Players can spend coins on additional Blob Boxes, fruits and potentially other items.
 
 Prices and purchase rules remain open.
+
+### Coin Ledger (implemented in Milestone 7)
+
+Every player has a whole-number coin balance, shown in the navigation. It never goes below zero. Every change is recorded
+in an append-only ledger with the amount (positive for a credit, negative for a debit), the balance afterwards, a reason
+(`breeding_reward`, `achievement_reward`, `box_purchase`) and a UTC timestamp. Only `CoinService` changes coins.
+Milestone 7 provides the service only: the 10-coin breeding reward (Milestone 8) and purchases (Milestone 9) are not implemented.
 
 ## 13. Achievements
 
