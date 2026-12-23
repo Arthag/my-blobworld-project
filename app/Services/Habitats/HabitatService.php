@@ -1,0 +1,98 @@
+<?php
+
+namespace App\Services\Habitats;
+
+use App\Enums\GrowthStage;
+use App\Enums\HabitatType;
+use App\Exceptions\BlobMoveException;
+use App\Models\Blob;
+use App\Models\Habitat;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Moves Blobs between habitats and enforces capacity (docs/decisions.md 3.1.1, 3.6).
+ *
+ * The database already guarantees one Blob per slot and same-owner placement. It cannot check
+ * `slot < capacity`, so this service does: it locks the target habitat row, so two simultaneous
+ * moves into the same habitat cannot both take the last free slot, and then picks the lowest free
+ * slot below the capacity.
+ */
+class HabitatService
+{
+    /**
+     * Why this Blob cannot be moved at all, or null when it may be moved. Independent of the target.
+     *
+     * @return BlobMoveException::*|null
+     */
+    public function lockReason(Blob $blob): ?string
+    {
+        if ($blob->isReleased()) {
+            return BlobMoveException::RELEASED;
+        }
+
+        if ($blob->isBreeding()) {
+            return BlobMoveException::BREEDING;
+        }
+
+        // Newborns stay in the Nursery until they are adults (docs/game-design.md section 7).
+        if ($blob->habitat?->type === HabitatType::Nursery && $blob->growthStage() !== GrowthStage::Adult) {
+            return BlobMoveException::NURSERY_NOT_ADULT;
+        }
+
+        return null;
+    }
+
+    /**
+     * Moves the Blob into the habitat, into the lowest free slot.
+     *
+     * @throws BlobMoveException
+     */
+    public function move(Blob $blob, Habitat $target): Blob
+    {
+        return DB::transaction(function () use ($blob, $target) {
+            // Lock order is always Blob, then habitat. Two moves can then never wait on each other.
+            $blob = Blob::query()->with('habitat')->lockForUpdate()->findOrFail($blob->id);
+            $target = Habitat::query()->lockForUpdate()->findOrFail($target->id);
+
+            if ($blob->user_id !== $target->user_id) {
+                throw new BlobMoveException(BlobMoveException::NOT_OWNER);
+            }
+
+            if ($reason = $this->lockReason($blob)) {
+                throw new BlobMoveException($reason);
+            }
+
+            // Players cannot move Blobs into the Nursery: newborns arrive there from breeding.
+            if ($target->type === HabitatType::Nursery) {
+                throw new BlobMoveException(BlobMoveException::INVALID_TARGET);
+            }
+
+            if ($blob->habitat_id === $target->id) {
+                return $blob;
+            }
+
+            $slot = $this->firstFreeSlot($target);
+            if ($slot === null) {
+                throw new BlobMoveException(BlobMoveException::HABITAT_FULL);
+            }
+
+            $blob->update(['habitat_id' => $target->id, 'slot' => $slot]);
+
+            return $blob->load('habitat');
+        });
+    }
+
+    /** Lowest free slot below the capacity, or null when the habitat is full. */
+    public function firstFreeSlot(Habitat $habitat): ?int
+    {
+        $taken = Blob::query()->where('habitat_id', $habitat->id)->pluck('slot')->all();
+
+        for ($slot = 0; $slot < $habitat->capacity; $slot++) {
+            if (! in_array($slot, $taken, true)) {
+                return $slot;
+            }
+        }
+
+        return null;
+    }
+}

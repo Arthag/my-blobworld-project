@@ -20,12 +20,18 @@ export default function AppLayout({ children }: AppLayoutProps) {
     return (
         <>
             <div className="fixed inset-0 -z-10 bg-amber-50" />
-            <header className="relative z-10 border-b border-amber-200 bg-amber-50/90">
+            <header className="relative z-20 border-b border-amber-200 bg-amber-50/95 sm:sticky sm:top-0">
                 <nav className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-6 py-3">
                     <Link href="/" className="text-xl font-bold text-stone-800">{appName}</Link>
                     <div className="flex flex-wrap items-center gap-4 text-sm">
                         {auth.user ? (
                             <>
+                                <Link href="/boxes" className="font-medium text-stone-700 hover:underline">
+                                    {t('nav.boxes')}
+                                </Link>
+                                <Link href="/field" className="font-medium text-stone-700 hover:underline">
+                                    {t('nav.field')}
+                                </Link>
                                 <Link href="/blobs" className="font-medium text-stone-700 hover:underline">
                                     {t('nav.blobs')}
                                 </Link>

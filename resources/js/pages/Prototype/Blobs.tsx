@@ -1,11 +1,30 @@
 import { Head } from '@inertiajs/react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
-import { BlobRenderProvider, BlobViewer } from '@/components/blobs';
+import { BlobRenderProvider, BlobViewer, useBlobRenderSystem, type RenderStats } from '@/components/blobs';
 import { generateBlobs, sampleBlobs } from '@/prototype/sampleBlobs';
 import type { Blob, LightingMode, MeshMaterialModel } from '@/types/blob';
 
 const MATERIALS: MeshMaterialModel[] = ['smooth', 'barky', 'shiny'];
+const COUNTS = [8, 30, 60] as const;
+type Count = (typeof COUNTS)[number];
+
+/** Live numbers from the shared renderer, to check the 20-30 Blob target. */
+function RenderStatsReadout() {
+    const system = useBlobRenderSystem();
+    const [stats, setStats] = useState<RenderStats>(() => system.getStats());
+
+    useEffect(() => {
+        const timer = window.setInterval(() => setStats(system.getStats()), 500);
+        return () => window.clearInterval(timer);
+    }, [system]);
+
+    return (
+        <p data-testid="render-stats" className="font-mono text-xs text-stone-500">
+            views {stats.views} · drawn {stats.drawn} · {stats.fps} fps · JS {stats.frameMs} ms/frame · {stats.drawCalls} draw calls · {stats.triangles} triangles
+        </p>
+    );
+}
 
 function ColorField({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
     return (
@@ -23,10 +42,10 @@ function ColorField({ label, value, onChange }: { label: string; value: string; 
 
 export default function Blobs() {
     const [lighting, setLighting] = useState<LightingMode>('normal');
-    const [showMany, setShowMany] = useState(false);
+    const [count, setCount] = useState<Count>(8);
     const [inspected, setInspected] = useState<Blob>(sampleBlobs[0] as Blob);
-    const manyBlobs = useMemo(() => generateBlobs(30), []);
-    const gallery = showMany ? manyBlobs : sampleBlobs;
+    const generated = useMemo(() => generateBlobs(60), []);
+    const gallery = count === 8 ? sampleBlobs : generated.slice(0, count);
 
     const updateGenes = (changes: Partial<Blob['genes']>) =>
         setInspected((blob) => ({ ...blob, genes: { ...blob.genes, ...changes } }));
@@ -51,18 +70,21 @@ export default function Blobs() {
                         >
                             Lights: {lighting === 'normal' ? 'on' : 'off (Gloom)'}
                         </button>
-                        <button
-                            type="button"
-                            onClick={() => setShowMany(!showMany)}
+                        <select
+                            aria-label="Number of Blobs"
+                            value={count}
+                            onChange={(event) => setCount(Number(event.target.value) as Count)}
                             className="rounded-full border border-stone-400 bg-white px-4 py-2 text-sm font-medium"
                         >
-                            {showMany ? 'Show 8 samples' : 'Show 30 Blobs'}
-                        </button>
+                            {COUNTS.map((option) => (
+                                <option key={option} value={option}>{option} Blobs</option>
+                            ))}
+                        </select>
                     </div>
                 </header>
 
                 <section className="grid gap-6 rounded-2xl border border-amber-200 p-4 md:grid-cols-[1fr_16rem]">
-                    <BlobViewer blob={inspected} lighting={lighting} className="h-80 overflow-hidden rounded-xl" />
+                    <BlobViewer blob={inspected} lighting={lighting} className="h-80 rounded-xl" />
                     <div className="space-y-4">
                         <h2 className="text-lg font-semibold">Inspector</h2>
                         <ColorField
@@ -108,10 +130,11 @@ export default function Blobs() {
                     <h2 className="mb-3 text-lg font-semibold">
                         Gallery ({gallery.length} Blobs, 1 WebGL canvas)
                     </h2>
+                    <RenderStatsReadout />
                     <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
                         {gallery.map((blob) => (
                             <li key={blob.id} className="rounded-xl border border-amber-200 p-2">
-                                <BlobViewer blob={blob} lighting={lighting} className="h-40 overflow-hidden rounded-lg" />
+                                <BlobViewer blob={blob} lighting={lighting} className="h-40 rounded-lg" />
                                 <p className="mt-2 text-center text-sm font-medium">{blob.name}</p>
                                 <p className="text-center text-xs text-stone-500">
                                     {blob.genes.meshMaterialModel} · size {blob.genes.size.toFixed(1)}

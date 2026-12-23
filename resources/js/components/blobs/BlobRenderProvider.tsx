@@ -31,7 +31,7 @@ export function BlobRenderProvider({ children }: BlobRenderProviderProps) {
             <canvas
                 ref={canvasRef}
                 aria-hidden="true"
-                className="pointer-events-none fixed inset-0 z-0 h-screen w-screen"
+                className="pointer-events-none fixed left-0 top-0 z-0"
             />
             {children}
         </BlobRenderContext.Provider>

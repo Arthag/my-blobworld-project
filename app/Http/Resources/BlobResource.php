@@ -3,12 +3,15 @@
 namespace App\Http\Resources;
 
 use App\Models\Blob;
+use App\Services\Habitats\HabitatService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
  * The shape React receives for a Blob. Mirrored by `Blob` in resources/js/types/blob.ts:
  * change both together.
+ *
+ * Load `habitat` and use Blob::withBreedingState() when listing Blobs, to avoid one query per Blob.
  *
  * @mixin Blob
  */
@@ -27,6 +30,9 @@ class BlobResource extends JsonResource
             'growthStage' => $this->growthStage()->value,
             'habitatId' => $this->habitat_id,
             'slot' => $this->slot,
+            'isBreeding' => $this->isBreeding(),
+            // Why the Blob cannot be moved right now, or null. The server decides; React only shows it.
+            'lockReason' => app(HabitatService::class)->lockReason($this->resource),
         ];
     }
 }

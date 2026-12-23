@@ -17,7 +17,12 @@ interface BlobViewerProps {
  * Shows one Blob. Renders an empty element; the shared canvas behind the page draws the
  * Blob into this element's rectangle. Give it a size with `className`.
  *
- * The canvas sits behind the page content, so every ancestor between the viewer and the page
+ * The canvas sits behind the page content and can only draw rectangles. Rounded corners therefore
+ * show the page background (amber-50, see AppLayout) instead of the Blob scene.
+ *
+ * Do not add `overflow-hidden` to a viewer: it would also clip the corner overlay. Use `rounded-*` only.
+ *
+ * Every ancestor between the viewer and the page
  * must have a transparent background, or it will paint over the Blob.
  */
 export function BlobViewer({ blob, lighting = 'normal', scale = 1, className }: BlobViewerProps) {
@@ -53,7 +58,14 @@ export function BlobViewer({ blob, lighting = 'normal', scale = 1, className }: 
             ref={elementRef}
             role="img"
             aria-label={`${blob.name}, ${blob.genes.meshMaterialModel} Blob`}
-            className={className}
-        />
+            className={`relative ${className ?? ''}`}
+        >
+            {/* The canvas can only draw rectangles. This overlay fills the area outside the rounded
+                corners with the page color; clip-path keeps the fill inside the viewer. */}
+            <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 rounded-[inherit] shadow-[0_0_0_24px_var(--color-amber-50)] [clip-path:inset(0)]"
+            />
+        </div>
     );
 }

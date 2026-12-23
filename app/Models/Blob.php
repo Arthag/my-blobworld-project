@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Casts\BlobGenesCast;
 use App\Enums\BlobGender;
+use App\Enums\BreedingSessionStatus;
 use App\Enums\GrowthStage;
 use Carbon\CarbonInterface;
 use Database\Factories\BlobFactory;
@@ -11,6 +12,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Date;
 
 #[Fillable(['user_id', 'name', 'gender', 'birthday', 'genes', 'mother_id', 'father_id', 'habitat_id', 'slot', 'released_at'])]
@@ -51,6 +53,41 @@ class Blob extends Model
     public function habitat(): BelongsTo
     {
         return $this->belongsTo(Habitat::class);
+    }
+
+    /** @return HasMany<BreedingSession, $this> */
+    public function sessionsAsMother(): HasMany
+    {
+        return $this->hasMany(BreedingSession::class, 'mother_id');
+    }
+
+    /** @return HasMany<BreedingSession, $this> */
+    public function sessionsAsFather(): HasMany
+    {
+        return $this->hasMany(BreedingSession::class, 'father_id');
+    }
+
+    /**
+     * Adds the `breeding_as_mother` and `breeding_as_father` flags in the same query, so a list of
+     * Blobs does not need one extra query per Blob to know who is currently breeding.
+     */
+    public function scopeWithBreedingState($query)
+    {
+        return $query->withExists([
+            'sessionsAsMother as breeding_as_mother' => fn ($sessions) => $sessions->where('status', BreedingSessionStatus::Active),
+            'sessionsAsFather as breeding_as_father' => fn ($sessions) => $sessions->where('status', BreedingSessionStatus::Active),
+        ]);
+    }
+
+    /** Part of a running breeding session. Uses the flags from scopeWithBreedingState() when loaded. */
+    public function isBreeding(): bool
+    {
+        if (array_key_exists('breeding_as_mother', $this->attributes)) {
+            return (bool) ($this->attributes['breeding_as_mother'] || $this->attributes['breeding_as_father']);
+        }
+
+        return $this->sessionsAsMother()->where('status', BreedingSessionStatus::Active)->exists()
+            || $this->sessionsAsFather()->where('status', BreedingSessionStatus::Active)->exists();
     }
 
     /** Blobs the player still owns. Released Blobs stay in the table for ancestry only. */

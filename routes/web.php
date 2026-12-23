@@ -3,6 +3,8 @@
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\BlobController;
+use App\Http\Controllers\BlobMoveController;
+use App\Http\Controllers\HabitatPagesController;
 use App\Http\Controllers\LocaleController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -27,6 +29,9 @@ Route::middleware('guest')->group(function () {
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
     Route::get('/blobs', [BlobController::class, 'index'])->name('blobs.index');
+    Route::post('/blobs/{blob}/move', BlobMoveController::class)->name('blobs.move');
+    Route::get('/boxes', [HabitatPagesController::class, 'boxes'])->name('boxes.index');
+    Route::get('/field', [HabitatPagesController::class, 'field'])->name('field.index');
 });
 
 // Milestone 2 prototype with hard-coded data. Not available in production.

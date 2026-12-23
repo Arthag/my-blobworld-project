@@ -3,6 +3,8 @@
 // Deutsche UI-Texte. Fehlende Schlüssel fallen auf lang/en/app.php zurück.
 return [
     'nav' => [
+        'boxes' => 'Blob-Boxen',
+        'field' => 'Freifläche',
         'blobs' => 'Meine Blobs',
         'login' => 'Anmelden',
         'register' => 'Konto erstellen',
@@ -41,6 +43,31 @@ return [
         'nursery' => 'Kinderstube',
         'open_field' => 'Freifläche',
         'occupancy' => ':occupied / :capacity',
+    ],
+    'boxes' => [
+        'title' => 'Blob-Boxen',
+        'empty' => 'Leere Box',
+    ],
+    'field' => [
+        'title' => 'Freifläche',
+        'occupancy' => ':occupied / :capacity Blobs',
+        'free_spot' => 'Freier Platz',
+    ],
+    'lights' => [
+        'on' => 'Licht an',
+        'off' => 'Licht aus',
+        'all' => 'Alle Lichter',
+    ],
+    'move' => [
+        'label' => 'Verschieben nach…',
+        'submit' => 'Verschieben',
+        'none' => 'Kein freier Lebensraum',
+        'full' => 'voll',
+    ],
+    'lock' => [
+        'breeding' => 'Züchtet gerade',
+        'nursery_not_adult' => 'Wächst noch heran',
+        'released' => 'Freigelassen',
     ],
     'gender' => [
         'male' => 'Männlich',

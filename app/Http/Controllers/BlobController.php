@@ -17,7 +17,8 @@ class BlobController extends Controller
 
         return Inertia::render('Blobs/Index', [
             'blobs' => BlobResource::collection(
-                $user->blobs()->active()->orderBy('habitat_id')->orderBy('slot')->orderBy('id')->get(),
+                $user->blobs()->active()->with('habitat')->withBreedingState()
+                    ->orderBy('habitat_id')->orderBy('slot')->orderBy('id')->get(),
             ),
             'habitats' => HabitatResource::collection(
                 $user->habitats()->withCount('blobs')->orderBy('type')->orderBy('position')->get(),

@@ -9,6 +9,9 @@ export type MeshModel = 'round';
 
 export type MeshMaterialModel = 'smooth' | 'barky' | 'shiny';
 
+/** Reasons a Blob cannot be moved (App\Services\Habitats\HabitatService::lockReason). */
+export type BlobLockReason = 'released' | 'breeding' | 'nursery_not_adult';
+
 /** Derived by Laravel from the birthday, never stored. */
 export type GrowthStage = 'baby' | 'juvenile' | 'adult';
 
@@ -36,6 +39,10 @@ export interface Blob {
     habitatId: number | null;
     /** Position inside the habitat, null exactly when habitatId is null. */
     slot: number | null;
+    /** Part of a running breeding session. */
+    isBreeding: boolean;
+    /** Why the Blob cannot be moved right now. Decided by Laravel; the browser only displays it. */
+    lockReason: BlobLockReason | null;
 }
 
 /** What the 3D renderer needs to draw a Blob. */

@@ -44,13 +44,16 @@ Implemented with hard-coded data and no database. View it at <http://localhost:8
 - [x] Derive growth stage from the birthday (displayed; visual size is Milestone 6)
 - [x] Habitat structure with per-habitat capacity; the database guarantees one Blob per slot and same-owner placement
 
-## Milestone 4 — Habitats
+## Milestone 4 — Habitats (complete)
 
-- [ ] Implement Blob Boxes
-- [ ] Implement lighting controls
-- [ ] Implement Open Field
-- [ ] Enforce habitat capacity (habitat service: lock the habitat row, pick a free slot below `capacity`; the database cannot check this)
-- [ ] Allow moving eligible Blobs
+- [x] Implement Blob Boxes (`/boxes`: three boxes, empty state, name, gender, age, animated 3D Blob)
+- [x] Implement lighting controls (per box and "all lights"; normal and Gloom; display setting, not stored)
+- [x] Implement Open Field (`/field`: one tile per slot, occupancy "3 / 10 Blobs")
+- [x] Enforce habitat capacity (`HabitatService`: row lock, lowest free slot below `capacity`; database keeps the unique-slot backstop)
+- [x] Allow moving eligible Blobs (`POST /blobs/{blob}/move`; not breeding, Nursery Blobs only as adults, no moves into the Nursery)
+- [x] Rendering: skip off-screen views, shared materials, per-Blob animation, context-loss handling, exact canvas size, rounded-corner mask
+- [x] Verify 20-30 distinct Blobs on the shared renderer (see `docs/decisions.md` 3.6; real-GPU and phone measurements still to do)
+- [x] Responsive layout checked at 390 px and 1280 px, scrolling under a sticky header (from `sm` up)
 
 ## Milestone 5 — Genetics
 
@@ -65,7 +68,7 @@ Implemented with hard-coded data and no database. View it at <http://localhost:8
 - [ ] Implement growth stages
 - [ ] Calculate age from birthday
 - [ ] Adjust visual size by growth stage
-- [ ] Allow moving adult Blobs
+- [ ] Allow moving adult Blobs (the rule is implemented and tested in `HabitatService`; this item is the Nursery page)
 
 ## Milestone 7 — Coins and Inventory
 

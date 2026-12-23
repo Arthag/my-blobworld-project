@@ -4,6 +4,8 @@
 // Keep lang/de/app.php in sync; missing German keys fall back to these.
 return [
     'nav' => [
+        'boxes' => 'Blob Boxes',
+        'field' => 'Open Field',
         'blobs' => 'My Blobs',
         'login' => 'Log in',
         'register' => 'Create account',
@@ -42,6 +44,31 @@ return [
         'nursery' => 'Nursery',
         'open_field' => 'Open Field',
         'occupancy' => ':occupied / :capacity',
+    ],
+    'boxes' => [
+        'title' => 'Blob Boxes',
+        'empty' => 'Empty box',
+    ],
+    'field' => [
+        'title' => 'Open Field',
+        'occupancy' => ':occupied / :capacity Blobs',
+        'free_spot' => 'Free spot',
+    ],
+    'lights' => [
+        'on' => 'Lights on',
+        'off' => 'Lights off',
+        'all' => 'All lights',
+    ],
+    'move' => [
+        'label' => 'Move to…',
+        'submit' => 'Move',
+        'none' => 'No free habitat',
+        'full' => 'full',
+    ],
+    'lock' => [
+        'breeding' => 'Currently breeding',
+        'nursery_not_adult' => 'Still growing up',
+        'released' => 'Released',
     ],
     'gender' => [
         'male' => 'Male',

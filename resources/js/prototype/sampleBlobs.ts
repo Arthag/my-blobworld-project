@@ -29,6 +29,8 @@ function sample(
         growthStage: 'adult',
         habitatId: null,
         slot: null,
+        isBreeding: false,
+        lockReason: null,
         motherId: null,
         fatherId: null,
     };

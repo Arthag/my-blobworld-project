@@ -70,13 +70,14 @@ If your volume is older, run `docker compose down -v` once, or create it by hand
 app/Http/Middleware/HandleInertiaRequests.php   Inertia setup
 app/Models, app/Enums, app/ValueObjects          Blob, Habitat, BreedingSession, BlobGenes
 app/Http/Resources/                             the shapes React receives (mirrored in resources/js/types/)
-app/Services/{Players,Genetics,Breeding}/       game rules (Genetics and Breeding are empty until Milestones 5 and 8)
+app/Services/{Players,Habitats,Genetics,Breeding}/  game rules (Genetics and Breeding are empty until Milestones 5 and 8)
 lang/{en,de}/app.php                            UI translations shared with React
 config/blobworld.php                            balancing values and placeholders for open decisions
 docker/                                         PHP Dockerfile, PostgreSQL init script
 resources/js/app.tsx                            Inertia entry point
-resources/js/pages/                             one .tsx file per Inertia page (Auth/, Blobs/, Prototype/)
+resources/js/pages/                             one .tsx file per Inertia page (Auth/, Blobs/, Habitats/, Prototype/)
 resources/js/components/blobs/                  shared Three.js renderer, BlobViewer, Blob model
+resources/js/components/habitats/               light switch and "move to" control
 resources/js/prototype/                         hard-coded sample Blobs (Milestone 2 only)
 resources/js/types/                             shared TypeScript types
 compose.yaml
@@ -84,8 +85,9 @@ compose.yaml
 
 ## Status
 
-Milestones 1 (foundation), 2 (3D Blob prototype) and 3 (accounts and Blob data) are complete.
-Milestone 4 (habitats) is next.
+Milestones 1 (foundation), 2 (3D Blob prototype), 3 (accounts and Blob data) and 4 (habitats) are complete.
+Milestone 5 (genetics) is next.
 
-See the Blob prototype at <http://localhost:8000/prototype/blobs> (local environment only).
+Try the game pages at <http://localhost:8000/boxes> and <http://localhost:8000/field> (log in first).
+The rendering prototype with performance numbers is at <http://localhost:8000/prototype/blobs> (local only).
 See [PLAN.md](PLAN.md).

@@ -80,8 +80,11 @@ Decided: one shared `WebGLRenderer` and one canvas per page. See `docs/decisions
 - Only visible Blobs are rendered. Scrolling and resizing update the viewports.
 - Rendering code is separate from game rules. It reads Blob attributes and never calculates breeding
   or inheritance.
-- The approach is implemented in Milestone 2 and its performance is checked with 30 distinct Blobs
-  in Milestone 4.
+- The approach was implemented in Milestone 2; Milestone 4 measured it with 30 and 60 distinct Blobs
+  (`docs/decisions.md` 3.6).
+- Views outside the viewport are skipped (`IntersectionObserver`), the loop stops without views, and
+  geometries, eye materials and the shadow texture are shared. Each Blob has its own animation timing.
+- The canvas draws rectangles only. `BlobViewer` masks rounded corners with an overlay in the page color.
 
 ## Application Communication
 
@@ -301,3 +304,13 @@ blobworld/
   hook looks them up. The locale comes from the signed-in user, then the session, then the default.
 - Data that React displays is produced by Laravel API Resources (`BlobResource`, `HabitatResource`),
   and the matching TypeScript types in `resources/js/types/` are written by hand.
+
+## Habitats and Moving Blobs
+
+- `HabitatService` is the only place that moves Blobs between habitats. It locks the Blob and the
+  target habitat row, checks eligibility (owned, not released, not breeding, Nursery Blobs only as
+  adults, no moves into the Nursery) and chooses the lowest free slot below the habitat's `capacity`.
+- `POST /blobs/{blob}/move` calls the service. `BlobResource` sends `isBreeding` and `lockReason`, so
+  React only displays why a Blob cannot move.
+- Pages: `/boxes` (Blob Boxes), `/field` (Open Field), `/blobs` (all Blobs).
+- Lighting (lights on or off per Blob Box) is a browser-side display setting and is not stored.

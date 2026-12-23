@@ -15,7 +15,7 @@ import {
 
 import type { BlobAppearance, LightingMode } from '@/types/blob';
 
-import { primaryColor, parseColor } from './colors';
+import { parseColor, primaryColor } from './colors';
 import {
     BLOB_BASE_RADIUS,
     CAMERA_DISTANCE,
@@ -28,15 +28,25 @@ import {
 } from './constants';
 import { applyBodyColor, createBodyMaterial, type BodyMaterial } from './materials';
 
-// Geometries and the shadow texture are identical for every Blob and are shared.
+// Everything that is identical for every Blob is created once and shared, so 30 Blobs do not
+// mean 30 copies of the same geometry, material or texture. Shared objects are never disposed
+// by a single BlobModel.
 const bodyGeometry = new SphereGeometry(1, 48, 32);
-const eyeGeometry = new SphereGeometry(1, 24, 16);
+const eyeGeometry = new SphereGeometry(1, 14, 10);
 const shadowGeometry = new PlaneGeometry(1, 1);
-let shadowTexture: CanvasTexture | null = null;
 
-function getShadowTexture(): CanvasTexture {
-    if (shadowTexture) {
-        return shadowTexture;
+const eyeMaterials: Record<LightingMode, MeshStandardMaterial> = {
+    normal: new MeshStandardMaterial({ color: 0xffffff, roughness: 0.25 }),
+    // Eyes stay readable in the dark with a faint white glow.
+    gloom: new MeshStandardMaterial({ color: 0xffffff, roughness: 0.25, emissive: 0xffffff, emissiveIntensity: 0.35 }),
+};
+const pupilMaterial = new MeshStandardMaterial({ color: 0x1b1b24, roughness: 0.2 });
+
+let shadowMaterial: MeshBasicMaterial | null = null;
+
+function getShadowMaterial(): MeshBasicMaterial {
+    if (shadowMaterial) {
+        return shadowMaterial;
     }
     const canvas = document.createElement('canvas');
     canvas.width = 128;
@@ -50,8 +60,8 @@ function getShadowTexture(): CanvasTexture {
     gradient.addColorStop(1, 'rgba(0,0,0,0)');
     context.fillStyle = gradient;
     context.fillRect(0, 0, 128, 128);
-    shadowTexture = new CanvasTexture(canvas);
-    return shadowTexture;
+    shadowMaterial = new MeshBasicMaterial({ map: new CanvasTexture(canvas), transparent: true, depthWrite: false });
+    return shadowMaterial;
 }
 
 function clampSize(size: number): number {
@@ -59,9 +69,15 @@ function clampSize(size: number): number {
     return Math.min(MAX_BLOB_SIZE, Math.max(MIN_BLOB_SIZE, Number.isFinite(size) ? size : 1));
 }
 
+/** Deterministic number in [0, 1) from a Blob id, so every Blob animates a little differently. */
+function variance(id: number, channel: number): number {
+    const x = Math.sin(id * 12.9898 + channel * 78.233) * 43758.5453;
+    return x - Math.floor(x);
+}
+
 /**
  * The Three.js scene for one Blob: body, eyes, shadow, lights and camera.
- * Owns its own materials and animation state; geometries are shared.
+ * Owns its body material and animation state; geometries and the remaining materials are shared.
  * Knows nothing about breeding or inheritance, it only reads Blob attributes.
  */
 export class BlobModel {
@@ -74,26 +90,33 @@ export class BlobModel {
     private readonly root = new Group();
     private readonly body: Mesh;
     private readonly eyes: Group[] = [];
-    private readonly eyeMaterial = new MeshStandardMaterial({ color: 0xffffff, roughness: 0.25 });
-    private readonly pupilMaterial = new MeshStandardMaterial({ color: 0x1b1b24, roughness: 0.2 });
-    private readonly shadowMaterial = new MeshBasicMaterial({
-        map: getShadowTexture(),
-        transparent: true,
-        depthWrite: false,
-    });
+    private readonly pupils: Mesh[] = [];
+    private readonly eyeWhites: Mesh[] = [];
+    private readonly shadow: Mesh;
     private bodyMaterial: BodyMaterial;
     private appliedMaterialModel: string;
+
+    // Individual animation state: no two Blobs breathe, blink or look around in sync.
     private readonly phase: number;
+    private readonly breatheSpeed: number;
+    private readonly breatheAmount: number;
+    private readonly blinkInterval: number;
+    private readonly lookSpeed: number;
+
     private size = 1;
     private scale = 1;
-    private blob: BlobAppearance;
     private lighting: LightingMode;
+    private aspect = 0;
 
     constructor(blob: BlobAppearance, lighting: LightingMode, scale = 1) {
-        this.blob = blob;
         this.lighting = lighting;
         this.scale = scale;
-        this.phase = (blob.id * 1.37) % (Math.PI * 2);
+
+        this.phase = variance(blob.id, 0) * Math.PI * 2;
+        this.breatheSpeed = IDLE.breatheSpeed * (0.85 + variance(blob.id, 1) * 0.3);
+        this.breatheAmount = IDLE.breatheAmount * (0.8 + variance(blob.id, 2) * 0.4);
+        this.blinkInterval = IDLE.blinkIntervalSeconds * (0.7 + variance(blob.id, 3) * 0.6);
+        this.lookSpeed = 0.35 + variance(blob.id, 4) * 0.4;
 
         this.bodyMaterial = createBodyMaterial(blob.genes.meshMaterialModel);
         this.appliedMaterialModel = blob.genes.meshMaterialModel;
@@ -101,22 +124,24 @@ export class BlobModel {
 
         for (const side of [-1, 1]) {
             const eye = new Group();
-            const white = new Mesh(eyeGeometry, this.eyeMaterial);
+            const white = new Mesh(eyeGeometry, eyeMaterials[lighting]);
             white.scale.setScalar(0.16);
-            const pupil = new Mesh(eyeGeometry, this.pupilMaterial);
+            const pupil = new Mesh(eyeGeometry, pupilMaterial);
             pupil.scale.setScalar(0.085);
             pupil.position.set(0, 0, 0.12);
             eye.add(white, pupil);
             eye.position.set(side * 0.32, 0.18, 0.86);
             this.eyes.push(eye);
+            this.eyeWhites.push(white);
+            this.pupils.push(pupil);
             this.body.add(eye);
         }
 
-        const shadow = new Mesh(shadowGeometry, this.shadowMaterial);
-        shadow.rotation.x = -Math.PI / 2;
-        shadow.position.y = 0.002;
-        shadow.scale.setScalar(2.2);
-        this.scene.add(shadow);
+        this.shadow = new Mesh(shadowGeometry, getShadowMaterial());
+        this.shadow.rotation.x = -Math.PI / 2;
+        this.shadow.position.y = 0.002;
+        this.shadow.scale.setScalar(2.2);
+        this.scene.add(this.shadow);
 
         this.root.add(this.body);
         this.scene.add(this.root, this.ambient, this.key);
@@ -125,18 +150,21 @@ export class BlobModel {
         this.camera.position.set(0, CAMERA_TARGET_Y + 0.55, CAMERA_DISTANCE);
         this.camera.lookAt(0, CAMERA_TARGET_Y, 0);
 
-        this.applyAppearance();
+        this.applyAppearance(blob);
     }
 
     /** Replaces the displayed Blob, e.g. after the player edits colors in the prototype. */
     update(blob: BlobAppearance, lighting: LightingMode, scale = 1): void {
-        this.blob = blob;
         this.lighting = lighting;
         this.scale = scale;
-        this.applyAppearance();
+        this.applyAppearance(blob);
     }
 
     setAspect(aspect: number): void {
+        if (aspect === this.aspect) {
+            return;
+        }
+        this.aspect = aspect;
         this.camera.aspect = aspect;
         // Keep the Blob fully visible in tall or narrow viewports by widening the vertical FOV.
         this.camera.fov = aspect < 1 ? CAMERA_FOV_DEGREES / Math.max(aspect, 0.5) : CAMERA_FOV_DEGREES;
@@ -146,32 +174,33 @@ export class BlobModel {
     /** Advances the idle animation. `time` is in seconds. */
     animate(time: number): void {
         const t = time + this.phase;
-        const breathe = Math.sin(t * IDLE.breatheSpeed);
-        const squash = 1 + breathe * IDLE.breatheAmount;
+        const breathe = Math.sin(t * this.breatheSpeed);
+        const squash = 1 + breathe * this.breatheAmount;
         const radius = BLOB_BASE_RADIUS * this.size * this.scale;
 
         this.body.scale.set(radius / squash, radius * squash, radius / squash);
         // The Blob rests on the ground: its bottom stays at y = 0 while it squashes.
         this.root.position.y = radius * squash + Math.max(0, breathe) * IDLE.bobAmount;
 
-        const blinkPhase = t % IDLE.blinkIntervalSeconds;
+        const blinkPhase = t % this.blinkInterval;
         const blink = blinkPhase < IDLE.blinkDurationSeconds
             ? Math.sin((blinkPhase / IDLE.blinkDurationSeconds) * Math.PI)
             : 0;
-        for (const eye of this.eyes) {
-            eye.scale.y = 1 - blink * 0.9;
+        const lookX = Math.sin(t * this.lookSpeed) * 0.035;
+        const lookY = Math.sin(t * this.lookSpeed * 0.7 + 1.3) * 0.015;
+        for (let i = 0; i < this.eyes.length; i++) {
+            this.eyes[i]?.scale.set(1, 1 - blink * 0.9, 1);
+            this.pupils[i]?.position.set(lookX, lookY, 0.12);
         }
     }
 
+    /** Releases what this model owns. Shared geometries and materials stay alive. */
     dispose(): void {
         this.bodyMaterial.dispose();
-        this.eyeMaterial.dispose();
-        this.pupilMaterial.dispose();
-        this.shadowMaterial.dispose();
     }
 
-    private applyAppearance(): void {
-        const { genes } = this.blob;
+    private applyAppearance(blob: BlobAppearance): void {
+        const { genes } = blob;
 
         if (genes.meshMaterialModel !== this.appliedMaterialModel) {
             this.bodyMaterial.dispose();
@@ -187,13 +216,14 @@ export class BlobModel {
         applyBodyColor(this.bodyMaterial, color, look.glow);
 
         this.size = clampSize(genes.size);
-        this.background.set(look.background);
+        this.background.set(parseColor(look.background));
         this.ambient.intensity = look.ambient;
         this.key.intensity = look.key;
 
-        // Eyes stay readable in the dark with a faint glow in the Gloom color.
-        this.eyeMaterial.emissive.copy(this.lighting === 'gloom' ? parseColor('#ffffff') : new Color(0));
-        this.eyeMaterial.emissiveIntensity = this.lighting === 'gloom' ? 0.35 : 0;
-        this.shadowMaterial.opacity = this.lighting === 'gloom' ? 0.0 : 1;
+        for (const white of this.eyeWhites) {
+            white.material = eyeMaterials[this.lighting];
+        }
+        // No ground shadow in the dark: skipping the mesh also skips a draw call.
+        this.shadow.visible = this.lighting !== 'gloom';
     }
 }

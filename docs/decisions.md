@@ -183,7 +183,7 @@ PHP value object and in the TypeScript type.
   coordinated by a central rendering system.
 - **Performance:** Render only visible Blobs and handle scrolling
   and resizing.
-- **Validation:** Implement in Milestone 2 and evaluate performance
+- **Validation:** Implemented in Milestone 2; performance evaluated in Milestone 4, see 3.6. Original plan: evaluate performance
   with 30 distinct Blobs in Milestone 4.
 
 ### 3.5 Later
@@ -191,6 +191,66 @@ PHP value object and in the TypeScript type.
 - **Gloom lighting in Three.js:** emissive material vs. a separate light setup.
 - **Deployment, CI, error tracking:** not decided; out of scope for the first milestones.
 - **Anti-abuse for community offers:** rate limits, reporting. Depends on the open community questions.
+
+### 3.6 Milestone 4 decisions (decided)
+
+**Moving Blobs.** All moves go through `App\Services\Habitats\HabitatService`.
+
+- It runs in a transaction, locks the Blob row and then the target habitat row (always in that order,
+  so two moves cannot deadlock), checks the rules and picks the **lowest free slot below `capacity`**.
+  The database remains the backstop (`UNIQUE (habitat_id, slot)`, same-owner foreign key).
+- A Blob can be moved when it is the player's, not released, **not part of an active breeding session**
+  (game design section 4) and, if it is in the Nursery, an **adult** (game design section 7).
+- Targets are Blob Boxes and the Open Field. Players **cannot move Blobs into the Nursery**; newborns
+  arrive there from breeding (Milestone 8).
+- An occupied Blob Box is unavailable: there is no swapping. A full habitat refuses the move.
+- Moving a Blob to the habitat it is already in changes nothing.
+- The endpoint is `POST /blobs/{blob}/move` with `habitat_id`. Another player's Blob or habitat is a 404.
+  A rule violation is a validation error on `habitat_id`, translated into the player's language
+  (`lang/*/habitats.php`).
+- `BlobResource` carries `isBreeding` and `lockReason`, so the browser only displays what Laravel decided.
+  The "is breeding" state is loaded in the same query as the Blobs (`Blob::withBreedingState()`).
+- Not covered by an automated test: two truly simultaneous requests for the last free slot. The row lock
+  and the unique index are what prevent it.
+
+**Lighting.** The lights of a Blob Box are a display setting kept in the browser, per box and for "all
+lights". They are not stored: the game design does not say that they persist, and every page load
+starts with the lights on. If they should persist, add a `lights_on` column to `habitats`.
+
+**Open Field.** Shown as a grid with one tile per slot, so free spots are visible and a Blob keeps its
+position. The final visual style of the habitats (a roaming 3D field, for instance) is still an open
+design question and is not decided here.
+
+**Pages.** `/boxes` (Blob Boxes) and `/field` (Open Field). `/blobs` stays the overview of all Blobs.
+
+**Rendering performance (validation of 3.4).** The shared renderer was measured with 8, 30 and 60 distinct
+Blobs on `/prototype/blobs` (readout under "Gallery"). Headless Chromium with *software* WebGL on a
+1280x900 window:
+
+| Blobs registered | Drawn per frame | JS time per frame | Draw calls | Triangles |
+|---:|---:|---:|---:|---:|
+| 8 | 9 | about 1.7 ms | 54 | 36,000 |
+| 30 | 11 | about 1.8 ms | 66 | 44,000 |
+| 60 (scrolled) | 20 | about 2.8 ms | 100 | 80,000 |
+
+The frame rate in that environment (14 to 25 fps) is the software rasterizer and says nothing about
+real hardware. What the numbers show is that the cost depends on how many Blobs are **visible**, not on
+how many exist, and that the JavaScript side stays far below a 16 ms frame. Still to do: measure on a
+real GPU and a real phone before the game is released.
+
+What makes it cheap:
+
+- Views outside the viewport (plus 80 px) are skipped by an `IntersectionObserver` and cost nothing per frame.
+- The render loop stops when no view is registered.
+- Geometries, the eye and pupil materials and the shadow texture are shared by all Blobs.
+- Eye spheres use few segments (about 6,000 to 4,000 triangles per Blob).
+- The canvas is sized to exactly `innerWidth x innerHeight` pixels, so mobile address bars cannot misalign it.
+- A lost WebGL context is not fatal: the loop pauses and resumes when the browser restores it.
+- Each Blob has its own breathing speed, blink interval and pupil movement, derived from its id.
+
+Known limitation: the canvas can only draw rectangles. `BlobViewer` masks rounded corners with an
+overlay in the page color (`amber-50`); a viewer therefore must not use `overflow-hidden` and must sit
+on the page background. A panel with a different background color would show the wrong corner color.
 
 ## 4. Open gameplay questions
 
@@ -234,3 +294,14 @@ prototype render. Change them freely (all values are in `resources/js/components
   number of colors per model stays open.
 - The prototype page `/prototype/blobs` is intentionally not translated (development tool).
 - Rate limits: login 6 per minute, registration 10 per minute, per IP.
+
+## 8. Milestone 4 notes
+
+- Nobody can move a Blob that is breeding. This follows game design section 4; the open question about
+  moving a parent *during* a session is therefore answered "not possible" for the player's own Blobs.
+  Community parents (Milestone 10) are still open.
+- The "Allow moving adult Blobs" item of Milestone 6 is partly done: the rule exists in `HabitatService`
+  and is tested. Milestone 6 only needs a Nursery page that offers the move.
+- Habitat names are not stored. "Blob Box 2" is built from the type and `position` with the translation
+  files.
+- `/prototype/blobs` now shows render statistics and offers 8, 30 or 60 Blobs.

@@ -2,6 +2,7 @@ import { Head } from '@inertiajs/react';
 
 import AppLayout from '@/components/AppLayout';
 import { BlobRenderProvider, BlobViewer } from '@/components/blobs';
+import { useBlobLabels } from '@/hooks/useBlobLabels';
 import { useTranslation } from '@/hooks/useTranslation';
 import type { Blob } from '@/types/blob';
 import type { Habitat } from '@/types/habitat';
@@ -11,21 +12,9 @@ interface BlobsIndexProps {
     habitats: Habitat[];
 }
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-
 export default function Index({ blobs, habitats }: BlobsIndexProps) {
     const { t } = useTranslation();
-
-    const habitatLabel = (habitat: Habitat) => t(`habitat.${habitat.type}`, { position: habitat.position });
-
-    // Age is shown in whole days. Laravel derives the growth stage; the browser only displays it.
-    function ageLabel(blob: Blob): string {
-        const days = Math.max(0, Math.floor((Date.now() - Date.parse(blob.birthday)) / DAY_MS));
-        if (days === 0) {
-            return t('blobs.born_today');
-        }
-        return t(days === 1 ? 'blobs.age_day' : 'blobs.age_days', { count: days });
-    }
+    const { habitatLabel, ageLabel } = useBlobLabels();
 
     function locationLabel(blob: Blob): string {
         const habitat = habitats.find((candidate) => candidate.id === blob.habitatId);
@@ -58,7 +47,7 @@ export default function Index({ blobs, habitats }: BlobsIndexProps) {
                         <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
                             {blobs.map((blob) => (
                                 <li key={blob.id} className="rounded-xl border border-amber-200 p-2">
-                                    <BlobViewer blob={blob} className="h-44 overflow-hidden rounded-lg" />
+                                    <BlobViewer blob={blob} className="h-44 rounded-lg" />
                                     <p className="mt-2 text-center font-semibold">{blob.name}</p>
                                     <p className="text-center text-xs text-stone-500">
                                         {t(`gender.${blob.gender}`)} · {t(`growth.${blob.growthStage}`)} · {ageLabel(blob)}
