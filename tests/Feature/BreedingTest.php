@@ -55,15 +55,26 @@ class BreedingTest extends TestCase
 
     private static int $slot = 0;
 
-    /** A Blob of the given age and gender in the player's Open Field (10 slots). */
+    /** A new empty Blob Box for the player (more than the three starter boxes, so tests can use many parents). */
+    private function newBox(User $user): Habitat
+    {
+        return Habitat::query()->create([
+            'user_id' => $user->id,
+            'type' => HabitatType::BlobBox,
+            'capacity' => 1,
+            'position' => $user->habitats()->where('type', HabitatType::BlobBox)->max('position') + 1,
+        ]);
+    }
+
+    /** A Blob of the given age and gender in its own Blob Box (parents must be in a Blob Box). */
     private function blob(User $user, BlobGender $gender, string $age = 'P10D', array $attributes = []): Blob
     {
+        $location = array_key_exists('habitat_id', $attributes) ? [] : ['habitat_id' => $this->newBox($user)->id, 'slot' => 0];
+
         return Blob::factory()->for($user, 'owner')->create([
             'gender' => $gender,
             'birthday' => $this->now->sub(new \DateInterval($age)),
-            'habitat_id' => $this->habitatOf($user, HabitatType::OpenField)->id,
-            'slot' => self::$slot++ % 10,
-        ] + $attributes);
+        ] + $attributes + $location);
     }
 
     private function pair(User $user): array
@@ -243,6 +254,120 @@ class BreedingTest extends TestCase
         $this->assertSame('breeding', app(HabitatService::class)->lockReason($mother->fresh()));
     }
 
+    // ---- location rule: only Blobs in a Blob Box breed ------------------------------------
+
+    public function test_blobs_in_blob_boxes_can_breed(): void
+    {
+        $user = $this->player();
+        [$mother, $father] = $this->pair($user);
+
+        $this->assertSame('blob_box', $mother->habitat->type->value);
+        $this->assertNull($this->service()->blockReason($mother));
+        $this->service()->start($user, $mother, $father);
+        $this->assertSame(1, BreedingSession::count());
+    }
+
+    public function test_open_field_blobs_cannot_breed(): void
+    {
+        $user = $this->player();
+        [$mother, $father] = $this->pair($user);
+        $field = $this->habitatOf($user, HabitatType::OpenField);
+        $fieldFather = $this->blob($user, BlobGender::Male, 'P10D', ['habitat_id' => $field->id, 'slot' => 0]);
+        $fieldMother = $this->blob($user, BlobGender::Female, 'P10D', ['habitat_id' => $field->id, 'slot' => 1]);
+
+        $this->assertStartFails('not_in_box', $user, $mother, $fieldFather);
+        $this->assertStartFails('not_in_box', $user, $fieldMother, $father);
+        $this->assertSame('not_in_box', $this->service()->blockReason($fieldFather));
+        $this->actingAs($user)->post('/breeding', ['mother_id' => $fieldMother->id, 'father_id' => $father->id])
+            ->assertSessionHasErrors(['breeding' => 'Only Blobs in a Blob Box can breed.']);
+        $this->assertSame(0, BreedingSession::count());
+    }
+
+    public function test_nursery_blobs_cannot_breed_even_when_adult(): void
+    {
+        $user = $this->player();
+        [$mother, $father] = $this->pair($user);
+        $nursery = $this->habitatOf($user, HabitatType::Nursery);
+        $adultInNursery = $this->blob($user, BlobGender::Male, 'P9D', ['habitat_id' => $nursery->id, 'slot' => 0]);
+
+        $this->assertStartFails('not_in_box', $user, $mother, $adultInNursery);
+    }
+
+    public function test_a_blob_without_a_habitat_cannot_breed(): void
+    {
+        $user = $this->player();
+        [$mother] = $this->pair($user);
+        $homeless = $this->blob($user, BlobGender::Male, 'P10D', ['habitat_id' => null, 'slot' => null]);
+
+        $this->assertStartFails('not_in_box', $user, $mother, $homeless);
+    }
+
+    public function test_moving_an_adult_from_the_open_field_to_a_box_makes_it_eligible(): void
+    {
+        $user = $this->player();
+        [$mother] = $this->pair($user);
+        $father = $this->blob($user, BlobGender::Male, 'P10D', [
+            'habitat_id' => $this->habitatOf($user, HabitatType::OpenField)->id, 'slot' => 0,
+        ]);
+        $this->assertStartFails('not_in_box', $user, $mother, $father);
+
+        app(HabitatService::class)->move($father, $this->newBox($user));
+
+        $this->service()->start($user, $mother, $father->fresh());
+        $this->assertSame(1, BreedingSession::count());
+    }
+
+    public function test_the_parent_selection_only_offers_eligible_blobs(): void
+    {
+        $user = $this->player();
+        [$mother, $father] = $this->pair($user);
+        $field = $this->habitatOf($user, HabitatType::OpenField);
+        $this->blob($user, BlobGender::Female, 'P10D', ['habitat_id' => $field->id, 'slot' => 0]);
+        $this->blob($user, BlobGender::Male, 'P2D', ['habitat_id' => $this->newBox($user)->id, 'slot' => 0]);
+        $this->blob($user, BlobGender::Male, 'P9D', ['habitat_id' => $this->habitatOf($user, HabitatType::Nursery)->id, 'slot' => 0]);
+
+        $this->actingAs($user)->get('/breeding')->assertInertia(fn (Assert $page) => $page
+            ->has('blobs', 2)
+            ->where('blobs', fn ($blobs) => collect($blobs)->pluck('id')->sort()->values()->all() === [$mother->id, $father->id]));
+    }
+
+    public function test_without_an_eligible_pair_the_page_has_nothing_to_choose(): void
+    {
+        $user = $this->player();
+        $field = $this->habitatOf($user, HabitatType::OpenField);
+        $this->blob($user, BlobGender::Female, 'P10D', ['habitat_id' => $field->id, 'slot' => 0]);
+        $this->blob($user, BlobGender::Male, 'P10D', ['habitat_id' => $field->id, 'slot' => 1]);
+
+        $this->actingAs($user)->get('/breeding')->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->component('Breeding/Index')->has('blobs', 0)
+            ->where('translations', fn ($t) => str_contains($t['breeding.no_pair'], 'Blob Box')));
+    }
+
+    public function test_the_breeding_page_has_both_sections_and_the_navigation_uses_one_route(): void
+    {
+        $user = $this->player();
+
+        $this->actingAs($user)->get('/breeding')->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->component('Breeding/Index')
+            ->has('session')->has('blobs')->has('nurseryBlobs')->has('habitats', 5)
+            ->where('translations', fn ($t) => $t['nav.breeding'] === 'Breeding'
+                && $t['breeding.box_title'] === 'Breeding Box' && $t['nursery.title'] === 'Nursery'
+                && ! isset($t['nav.nursery'])));
+
+        $this->actingAs($this->player('de'))->get('/breeding')->assertInertia(fn (Assert $page) => $page
+            ->where('translations', fn ($t) => $t['nav.breeding'] === 'Zucht' && $t['breeding.box_title'] === 'Zuchtbox'));
+    }
+
+    public function test_collecting_redirects_to_the_breeding_page_with_the_nursery_updated(): void
+    {
+        $user = $this->player();
+        $session = $this->readySession($user);
+
+        $this->actingAs($user)->post("/breeding/{$session->id}/collect")->assertRedirect('/breeding');
+        $this->actingAs($user)->get('/breeding')->assertInertia(fn (Assert $page) => $page
+            ->has('nurseryBlobs', 1)->where('session', null)->has('blobs', 2));
+    }
+
     // ---- stored offspring, hidden until ready ------------------------------------------------
 
     public function test_the_offspring_is_hidden_until_the_timer_has_finished(): void
@@ -326,7 +451,7 @@ class BreedingTest extends TestCase
         $session = $this->readySession($user);
 
         $this->actingAs($user)->post("/breeding/{$session->id}/collect")
-            ->assertRedirect('/nursery')->assertSessionHasNoErrors()
+            ->assertRedirect('/breeding')->assertSessionHasNoErrors()
             ->assertSessionHas('collected', ['coins' => 10]);
 
         $session = $session->fresh();
@@ -519,7 +644,7 @@ class BreedingTest extends TestCase
         $this->actingAs($user)->get('/breeding')->assertInertia(fn (Assert $page) => $page
             ->where('session.mother.id', $mother->id)->where('session.father.id', $father->id)
             ->where('session.mother.isBreeding', true));
-        $this->actingAs($user)->get('/field')->assertInertia(fn (Assert $page) => $page
+        $this->actingAs($user)->get('/boxes')->assertInertia(fn (Assert $page) => $page
             ->where('blobs.0.lockReason', 'breeding')->where('blobs.0.releaseBlockReason', 'breeding'));
     }
 

@@ -312,7 +312,7 @@ blobworld/
   adults, no moves into the Nursery) and chooses the lowest free slot below the habitat's `capacity`.
 - `POST /blobs/{blob}/move` calls the service. `BlobResource` sends `isBreeding` and `lockReason`, so
   React only displays why a Blob cannot move.
-- Pages: `/nursery` (Nursery), `/boxes` (Blob Boxes), `/field` (Open Field), `/blobs` (all Blobs).
+- Pages: `/breeding` (Breeding Box and Nursery; `/nursery` redirects there), `/boxes` (Blob Boxes), `/field` (Open Field), `/blobs` (all Blobs).
 - Lighting (lights on or off per Blob Box) is a browser-side display setting and is not stored.
 
 ## Genetics
@@ -339,8 +339,8 @@ Inheritance and mutation are calculated only in Laravel, in `app/Services/Geneti
 - `visualSize = genes.size × stage multiplier`. The inherited adult size in the database never changes.
 - `BlobResource` sends the derived values; `BlobViewer` scales the Blob by `growthMultiplier` on the shared
   renderer.
-- `/nursery` (`HabitatPagesController::nursery`, page `Habitats/Nursery`) lists the Nursery Blobs and reuses
-  `MoveBlobControl` and the existing move endpoint. `useGrowthRefresh` reloads the Blobs when the next stage is due.
+- The Nursery is a section of the Breeding page (`/breeding`, `NurserySection` component; the old `/nursery` route redirects). It lists the Nursery Blobs and reuses
+  `MoveBlobControl`, `ReleaseBlobControl` and the existing move endpoint. `useGrowthRefresh` reloads the Blobs when the next stage is due.
 
 ## Coins, Inventory and Releasing
 

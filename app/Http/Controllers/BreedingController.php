@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\HabitatType;
 use App\Exceptions\BreedingException;
 use App\Http\Resources\BlobResource;
 use App\Http\Resources\BreedingSessionResource;
+use App\Http\Resources\HabitatResource;
 use App\Services\Breeding\BreedingService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -14,20 +16,30 @@ use Inertia\Response;
 
 class BreedingController extends Controller
 {
-    /** The Breeding Box: the running session, or the choice of parents. */
+    /** The Breeding page: the Breeding Box on top, the Nursery below it. */
     public function index(Request $request, BreedingService $breeding): Response
     {
         $user = $request->user();
         $session = $breeding->activeSession($user);
+        $habitats = $user->habitats()->withCount('blobs')->orderBy('type')->orderBy('position')->get();
+
+        $blobs = $user->blobs()->active()->with('habitat')->withBreedingState()
+            ->orderBy('habitat_id')->orderBy('slot')->get();
 
         return Inertia::render('Breeding/Index', [
             'session' => $session
                 ? new BreedingSessionResource($session->load(['mother.habitat', 'father.habitat']))
                 : null,
-            // Only needed to choose parents; with a running session the Box is busy.
-            'blobs' => $session ? [] : BlobResource::collection(
-                $user->blobs()->active()->with('habitat')->withBreedingState()->orderBy('id')->get(),
+            // Only Blobs that may be chosen as parents right now (adult, in a Blob Box, not breeding).
+            // While a session runs the Box is busy, so there is nothing to choose.
+            'blobs' => BlobResource::collection(
+                $session ? collect() : $blobs->filter(fn ($blob) => $breeding->blockReason($blob) === null)->values(),
             ),
+            'nurseryBlobs' => BlobResource::collection(
+                $blobs->filter(fn ($blob) => $blob->habitat?->type === HabitatType::Nursery)->values(),
+            ),
+            // All habitats: the Nursery is shown, the rest are move targets.
+            'habitats' => HabitatResource::collection($habitats),
         ]);
     }
 
@@ -63,7 +75,7 @@ class BreedingController extends Controller
             throw ValidationException::withMessages(['collect' => __('breeding.errors.'.$exception->reason)]);
         }
 
-        return redirect()->route('nursery.index')
+        return redirect()->route('breeding.index')
             ->with('collected', ['coins' => (int) config('blobworld.breeding.reward_coins')]);
     }
 }

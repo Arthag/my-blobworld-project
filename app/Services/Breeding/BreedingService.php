@@ -6,6 +6,7 @@ use App\Enums\BlobGender;
 use App\Enums\BreedingSessionStatus;
 use App\Enums\CoinReason;
 use App\Enums\GrowthStage;
+use App\Enums\HabitatType;
 use App\Exceptions\BreedingException;
 use App\Models\Blob;
 use App\Models\BreedingSession;
@@ -50,6 +51,11 @@ class BreedingService
 
         if ($blob->growthStage() !== GrowthStage::Adult) {
             return BreedingException::NOT_ADULT;
+        }
+
+        // Only Blobs placed in a Blob Box breed. Open Field and Nursery Blobs must be moved first.
+        if ($blob->habitat?->type !== HabitatType::BlobBox) {
+            return BreedingException::NOT_IN_BOX;
         }
 
         return null;

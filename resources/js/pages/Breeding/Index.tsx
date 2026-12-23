@@ -3,32 +3,42 @@ import type { FormEvent } from 'react';
 
 import AppLayout from '@/components/AppLayout';
 import { BlobRenderProvider, BlobViewer } from '@/components/blobs';
+import NurserySection from '@/components/habitats/NurserySection';
 import { formatCountdown, useCountdown } from '@/hooks/useCountdown';
 import { useBlobLabels } from '@/hooks/useBlobLabels';
 import { useTranslation } from '@/hooks/useTranslation';
 import type { Blob, BlobGender } from '@/types/blob';
 import type { BreedingSession } from '@/types/breeding';
+import type { Habitat } from '@/types/habitat';
 
 interface BreedingProps {
     /** The running session, or null when the Breeding Box is free. */
     session: BreedingSession | null;
-    /** The player's Blobs, for choosing parents. Empty while a session runs. */
+    /** Blobs that can be chosen as parents right now (adult, in a Blob Box). Empty while a session runs. */
     blobs: Blob[];
+    /** Blobs in the Nursery. */
+    nurseryBlobs: Blob[];
+    habitats: Habitat[];
 }
 
-export default function Index({ session, blobs }: BreedingProps) {
+export default function Index({ session, blobs, nurseryBlobs, habitats }: BreedingProps) {
     const { t } = useTranslation();
 
     return (
         <AppLayout>
             <BlobRenderProvider>
                 <Head title={t('breeding.title')} />
-                <main className="mx-auto max-w-6xl space-y-6 p-6">
-                    <div>
-                        <h1 className="text-3xl font-bold">{t('breeding.title')}</h1>
-                        <p className="text-stone-600">{t(session ? 'breeding.intro_running' : 'breeding.intro')}</p>
-                    </div>
-                    {session ? <RunningSession session={session} /> : <ParentSelection blobs={blobs} />}
+                <main className="mx-auto max-w-6xl space-y-10 p-6">
+                    <section aria-labelledby="breeding-box-heading" data-testid="breeding-box-section" className="space-y-4">
+                        <div>
+                            <h1 className="sr-only">{t('breeding.title')}</h1>
+                            <h2 id="breeding-box-heading" className="text-2xl font-bold">{t('breeding.box_title')}</h2>
+                            <p className="text-stone-600">{t(session ? 'breeding.intro_running' : 'breeding.intro')}</p>
+                        </div>
+                        {session ? <RunningSession session={session} /> : <ParentSelection blobs={blobs} />}
+                    </section>
+
+                    <NurserySection habitats={habitats} blobs={nurseryBlobs} />
                 </main>
             </BlobRenderProvider>
         </AppLayout>
@@ -38,6 +48,7 @@ export default function Index({ session, blobs }: BreedingProps) {
 function ParentSelection({ blobs }: { blobs: Blob[] }) {
     const { t } = useTranslation();
     const form = useForm({ mother_id: '', father_id: '' });
+    const hasPair = blobs.some((blob) => blob.gender === 'female') && blobs.some((blob) => blob.gender === 'male');
     const errors = form.errors as Record<string, string>;
 
     function submit(event: FormEvent) {
@@ -47,6 +58,11 @@ function ParentSelection({ blobs }: { blobs: Blob[] }) {
 
     return (
         <form onSubmit={submit} className="space-y-6">
+            {!hasPair && (
+                <p role="status" data-testid="no-pair" className="rounded-xl border-2 border-dashed border-amber-300 bg-amber-50 p-4 text-stone-700">
+                    {t('breeding.no_pair')}
+                </p>
+            )}
             <div className="grid gap-6 lg:grid-cols-2">
                 <ParentColumn
                     gender="female"
@@ -92,21 +108,19 @@ function ParentColumn({ gender, blobs, selected, onSelect }: {
             ) : (
                 <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                     {blobs.map((blob) => {
-                        const blocked = blob.breedBlockReason !== null;
                         const isSelected = selected === String(blob.id);
                         return (
                             <li key={blob.id}>
                                 <label
                                     className={`block rounded-xl border-2 p-2 text-center ${
                                         isSelected ? 'border-stone-800' : 'border-amber-200'
-                                    } ${blocked ? 'opacity-50' : 'cursor-pointer hover:border-amber-400'}`}
+                                    } cursor-pointer hover:border-amber-400`}
                                 >
                                     <input
                                         type="radio"
                                         name={`${gender}-parent`}
                                         value={blob.id}
                                         checked={isSelected}
-                                        disabled={blocked}
                                         onChange={() => onSelect(String(blob.id))}
                                         className="sr-only"
                                     />
@@ -115,11 +129,6 @@ function ParentColumn({ gender, blobs, selected, onSelect }: {
                                     <span className="block text-xs text-stone-600">
                                         {t(`growth.${blob.growthStage}`)} · {ageLabel(blob)}
                                     </span>
-                                    {blob.breedBlockReason && (
-                                        <span className="mt-1 block text-xs font-medium text-amber-800">
-                                            {t(`breeding.block.${blob.breedBlockReason}`)}
-                                        </span>
-                                    )}
                                 </label>
                             </li>
                         );

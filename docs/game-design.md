@@ -271,7 +271,7 @@ Example: an adult size of 1.6 shows as 0.8 for a baby, 1.2 for a juvenile and 1.
 
 ### Nursery Page
 
-The Nursery page (`/nursery`) shows each Blob in the Nursery with its name, gender, growth stage, age, the
+The Nursery section on the Breeding page (`/breeding`, below the Breeding Box; `/nursery` redirects there) shows each Blob in the Nursery with its name, gender, growth stage, age, the
 size it is drawn at and, for babies and juveniles, the time left until adulthood. Adults are marked
 "Ready to move" and offer the move control. An empty Nursery shows a short empty state.
 
@@ -296,6 +296,10 @@ The backend enforces all of these when a breeding session starts; the browser on
 - A Blob cannot breed with itself.
 - A Blob can take part in only one active breeding session at a time.
 - Released Blobs cannot breed.
+- **Only Blobs placed in a Blob Box can breed** (decided after Milestone 8). Blobs in the Open Field or the Nursery cannot be
+  selected, and neither can Blobs without a habitat. Players move adult Blobs from the Open Field or the Nursery to a free Blob Box
+  first. The parent selection shows only eligible Blobs; if no eligible pair exists it explains that adult Blobs must be placed in
+  Blob Boxes first.
 - Both parents must belong to the player (community parents stay open, see section 14).
 - **Relatives may breed in V1.** Siblings and parent-offspring pairs are allowed. Restrictions based on ancestry can be
   considered in a future version.
@@ -557,11 +561,15 @@ Displays the player's individual Blob Boxes.
 
 Players can inspect their Blobs and switch between normal and Gloom lighting.
 
-### Breeding and Nursery
+### Breeding (Breeding Box and Nursery)
 
 Displays the Breeding Box, active breeding sessions and growing offspring.
 
 Players can select parents, view the timer, collect completed sessions and manage adult Blobs.
+
+Breeding and the Nursery share one page (`/breeding`) with one navigation link, "Breeding". The Breeding Box (parent selection,
+running session with timer and curtain, collecting) is always above the Nursery (all Nursery Blobs with growth stage, age and time until
+adulthood; adults can move to a free Blob Box or the Open Field, or be released).
 
 ### Open Field
 

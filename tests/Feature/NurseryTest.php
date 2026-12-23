@@ -55,16 +55,35 @@ class NurseryTest extends TestCase
 
     public function test_guests_are_sent_to_login(): void
     {
-        $this->get('/nursery')->assertRedirect('/login');
+        $this->get('/breeding')->assertRedirect('/login');
+    }
+
+    public function test_the_old_nursery_route_redirects_to_the_breeding_page(): void
+    {
+        $this->actingAs($this->player())->get('/nursery')->assertRedirect('/breeding')->assertStatus(301);
+    }
+
+    public function test_the_page_shows_the_breeding_box_above_the_nursery_and_all_nursery_blobs(): void
+    {
+        $user = $this->player();
+        $this->nurseryBlob($user, 'PT6H', 0);
+        $this->nurseryBlob($user, 'P3D', 1);
+
+        $this->actingAs($user)->get('/breeding')->assertInertia(fn (Assert $page) => $page
+            ->component('Breeding/Index')
+            ->where('session', null)
+            ->has('nurseryBlobs', 2)
+            ->has('habitats', 5)
+            ->has('blobs', 0));
     }
 
     public function test_an_empty_nursery_renders_with_its_capacity(): void
     {
         $user = $this->player();
 
-        $this->actingAs($user)->get('/nursery')->assertOk()->assertInertia(fn (Assert $page) => $page
-            ->component('Habitats/Nursery')
-            ->has('blobs', 0)
+        $this->actingAs($user)->get('/breeding')->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->component('Breeding/Index')
+            ->has('nurseryBlobs', 0)
             ->has('habitats', 5)
             ->where('habitats', fn ($habitats) => collect($habitats)->firstWhere('type', 'nursery')['capacity'] === 3));
     }
@@ -79,25 +98,25 @@ class NurseryTest extends TestCase
             'habitat_id' => $this->habitatOf($user, HabitatType::BlobBox)->id, 'slot' => 0,
         ]);
 
-        $this->actingAs($user)->get('/nursery')->assertInertia(fn (Assert $page) => $page
-            ->has('blobs', 3)
-            ->where('blobs.0.id', $baby->id)
-            ->where('blobs.0.growthStage', 'baby')
-            ->where('blobs.0.growthMultiplier', 0.5)
-            ->where('blobs.0.visualSize', 0.8)
-            ->where('blobs.0.genes.size', 1.6)
-            ->where('blobs.0.ageSeconds', 6 * 3600)
-            ->where('blobs.0.adultAt', $this->now->subHours(6)->addDays(3)->toIso8601ZuluString())
-            ->where('blobs.0.nextStageAt', $this->now->subHours(6)->addDay()->toIso8601ZuluString())
-            ->where('blobs.0.lockReason', 'nursery_not_adult')
-            ->where('blobs.1.id', $juvenile->id)
-            ->where('blobs.1.growthStage', 'juvenile')
-            ->where('blobs.1.growthMultiplier', 0.75)
-            ->where('blobs.2.id', $adult->id)
-            ->where('blobs.2.growthStage', 'adult')
-            ->where('blobs.2.growthMultiplier', 1)
-            ->where('blobs.2.nextStageAt', null)
-            ->where('blobs.2.lockReason', null));
+        $this->actingAs($user)->get('/breeding')->assertInertia(fn (Assert $page) => $page
+            ->has('nurseryBlobs', 3)
+            ->where('nurseryBlobs.0.id', $baby->id)
+            ->where('nurseryBlobs.0.growthStage', 'baby')
+            ->where('nurseryBlobs.0.growthMultiplier', 0.5)
+            ->where('nurseryBlobs.0.visualSize', 0.8)
+            ->where('nurseryBlobs.0.genes.size', 1.6)
+            ->where('nurseryBlobs.0.ageSeconds', 6 * 3600)
+            ->where('nurseryBlobs.0.adultAt', $this->now->subHours(6)->addDays(3)->toIso8601ZuluString())
+            ->where('nurseryBlobs.0.nextStageAt', $this->now->subHours(6)->addDay()->toIso8601ZuluString())
+            ->where('nurseryBlobs.0.lockReason', 'nursery_not_adult')
+            ->where('nurseryBlobs.1.id', $juvenile->id)
+            ->where('nurseryBlobs.1.growthStage', 'juvenile')
+            ->where('nurseryBlobs.1.growthMultiplier', 0.75)
+            ->where('nurseryBlobs.2.id', $adult->id)
+            ->where('nurseryBlobs.2.growthStage', 'adult')
+            ->where('nurseryBlobs.2.growthMultiplier', 1)
+            ->where('nurseryBlobs.2.nextStageAt', null)
+            ->where('nurseryBlobs.2.lockReason', null));
     }
 
     public function test_stages_change_with_the_server_clock_without_any_stored_update(): void
@@ -107,17 +126,17 @@ class NurseryTest extends TestCase
         $storedBirthday = $blob->fresh()->birthday->toIso8601String();
         $storedGenes = $blob->fresh()->getRawOriginal('genes');
 
-        $this->actingAs($user)->get('/nursery')->assertInertia(fn (Assert $page) => $page
-            ->where('blobs.0.growthStage', 'baby'));
+        $this->actingAs($user)->get('/breeding')->assertInertia(fn (Assert $page) => $page
+            ->where('nurseryBlobs.0.growthStage', 'baby'));
 
         $this->travelTo($this->now->addHours(2));
-        $this->actingAs($user)->get('/nursery')->assertInertia(fn (Assert $page) => $page
-            ->where('blobs.0.growthStage', 'juvenile'));
+        $this->actingAs($user)->get('/breeding')->assertInertia(fn (Assert $page) => $page
+            ->where('nurseryBlobs.0.growthStage', 'juvenile'));
 
         $this->travelTo($this->now->addDays(2)->addHours(2));
-        $this->actingAs($user)->get('/nursery')->assertInertia(fn (Assert $page) => $page
-            ->where('blobs.0.growthStage', 'adult')
-            ->where('blobs.0.lockReason', null));
+        $this->actingAs($user)->get('/breeding')->assertInertia(fn (Assert $page) => $page
+            ->where('nurseryBlobs.0.growthStage', 'adult')
+            ->where('nurseryBlobs.0.lockReason', null));
 
         // Nothing was written: only the clock moved.
         $fresh = $blob->fresh();
@@ -129,10 +148,10 @@ class NurseryTest extends TestCase
     {
         $user = $this->player('de');
 
-        $this->actingAs($user)->get('/nursery')->assertInertia(fn (Assert $page) => $page
+        $this->actingAs($user)->get('/breeding')->assertInertia(fn (Assert $page) => $page
             ->where('translations', fn ($translations) => $translations['nursery.title'] === 'Kinderstube'
                 && $translations['nursery.ready'] === 'Bereit zum Umziehen'
-                && $translations['nav.nursery'] === 'Kinderstube'));
+                && $translations['nav.breeding'] === 'Zucht' && ! isset($translations['nav.nursery'])));
     }
 
     public function test_an_adult_can_move_to_a_box_and_frees_its_nursery_slot(): void
@@ -141,12 +160,12 @@ class NurseryTest extends TestCase
         $adult = $this->nurseryBlob($user, 'P3D', 1);
         $box = $this->habitatOf($user, HabitatType::BlobBox);
 
-        $this->actingAs($user)->from('/nursery')->post("/blobs/{$adult->id}/move", ['habitat_id' => $box->id])
-            ->assertRedirect('/nursery')->assertSessionHasNoErrors();
+        $this->actingAs($user)->from('/breeding')->post("/blobs/{$adult->id}/move", ['habitat_id' => $box->id])
+            ->assertRedirect('/breeding')->assertSessionHasNoErrors();
 
         $this->assertSame($box->id, $adult->fresh()->habitat_id);
-        $this->actingAs($user)->get('/nursery')->assertInertia(fn (Assert $page) => $page
-            ->has('blobs', 0)
+        $this->actingAs($user)->get('/breeding')->assertInertia(fn (Assert $page) => $page
+            ->has('nurseryBlobs', 0)
             ->where('habitats', fn ($habitats) => collect($habitats)->firstWhere('type', 'nursery')['occupied'] === 0));
     }
 

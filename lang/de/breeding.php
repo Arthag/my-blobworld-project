@@ -7,6 +7,7 @@ return [
         'wrong_gender' => 'Zum Züchten braucht man ein Weibchen und ein Männchen.',
         'released' => 'Freigelassene Blobs können nicht züchten.',
         'not_adult' => 'Nur erwachsene Blobs können züchten.',
+        'not_in_box' => 'Nur Blobs in einer Blob-Box können züchten.',
         'already_breeding' => 'Dieser Blob ist bereits in einer Zucht.',
         'box_busy' => 'Die Zuchtbox ist belegt. Hole zuerst den aktuellen Nachwuchs ab.',
         'not_ready' => 'Der Nachwuchs ist noch nicht fertig.',

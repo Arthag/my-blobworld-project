@@ -14,8 +14,19 @@ interface AppLayoutProps {
  * above it. Do not give wrappers around a BlobViewer a background (see BlobViewer).
  */
 export default function AppLayout({ children }: AppLayoutProps) {
-    const { auth, appName, locales, locale, flash } = usePage<SharedProps>().props;
+    const page = usePage<SharedProps>();
+    const { auth, appName, locales, locale, flash } = page.props;
     const { t } = useTranslation();
+    // The Nursery lives on the Breeding page, so there is a single link for both.
+    const navLinks = [
+        { href: '/breeding', label: 'nav.breeding' },
+        { href: '/boxes', label: 'nav.boxes' },
+        { href: '/field', label: 'nav.field' },
+        { href: '/blobs', label: 'nav.blobs' },
+        { href: '/inventory', label: 'nav.inventory' },
+    ];
+    const path = page.url.split('?')[0] ?? '';
+    const isActive = (href: string) => path === href || path.startsWith(`${href}/`);
 
     return (
         <>
@@ -26,24 +37,16 @@ export default function AppLayout({ children }: AppLayoutProps) {
                     <div className="flex flex-wrap items-center gap-4 text-sm">
                         {auth.user ? (
                             <>
-                                <Link href="/nursery" className="font-medium text-stone-700 hover:underline">
-                                    {t('nav.nursery')}
-                                </Link>
-                                <Link href="/breeding" className="font-medium text-stone-700 hover:underline">
-                                    {t('nav.breeding')}
-                                </Link>
-                                <Link href="/boxes" className="font-medium text-stone-700 hover:underline">
-                                    {t('nav.boxes')}
-                                </Link>
-                                <Link href="/field" className="font-medium text-stone-700 hover:underline">
-                                    {t('nav.field')}
-                                </Link>
-                                <Link href="/blobs" className="font-medium text-stone-700 hover:underline">
-                                    {t('nav.blobs')}
-                                </Link>
-                                <Link href="/inventory" className="font-medium text-stone-700 hover:underline">
-                                    {t('nav.inventory')}
-                                </Link>
+                                {navLinks.map((link) => (
+                                    <Link
+                                        key={link.href}
+                                        href={link.href}
+                                        aria-current={isActive(link.href) ? 'page' : undefined}
+                                        className={`font-medium hover:underline ${isActive(link.href) ? 'rounded-full bg-amber-200 px-3 py-1 text-amber-950' : 'text-stone-700'}`}
+                                    >
+                                        {t(link.label)}
+                                    </Link>
+                                ))}
                                 <span
                                     data-testid="coin-balance"
                                     title={t('coins.label')}

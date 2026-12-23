@@ -69,7 +69,7 @@ Implemented with hard-coded data and no database. View it at <http://localhost:8
 - [x] Implement growth stages (baby < 1 day x0.5, juvenile < 3 days x0.75, adult x1.0; derived, nothing stored)
 - [x] Calculate age from birthday (server clock, UTC; `ageSeconds`, `adultAt`, `nextStageAt`; Nursery page reloads when the next stage is due)
 - [x] Adjust visual size by growth stage (`visualSize = genes.size x multiplier`; shared renderer, all pages)
-- [x] Allow moving adult Blobs (`/nursery` page with empty state, time to adulthood, "Ready to move"; existing move endpoint and `HabitatService`; EN/DE)
+- [x] Allow moving adult Blobs (Nursery shown on the Breeding page with empty state, time to adulthood, "Ready to move"; existing move endpoint and `HabitatService`; EN/DE)
 - [x] Document breeding eligibility rules for Milestone 8 (`docs/game-design.md` section 7; breeding itself not implemented; the relatives question was decided in `docs/decisions.md` section 12)
 
 ## Milestone 7 — Coins and Inventory (complete)
@@ -90,6 +90,12 @@ Decisions are recorded in `docs/decisions.md` sections 12 and 13: genes are gene
 - [x] Add curtain animation (CSS, closes while the timer runs, opens when ready; respects reduced motion)
 - [x] Implement offspring collection (one transaction; full Nursery rejects and keeps the session ready; repeats refused; birthday = `ends_at`)
 - [x] Award 10 coins (`CoinService`, inside the collection transaction)
+
+## Post-Milestone 8 adjustments (complete)
+
+- [x] Only Blobs in a Blob Box can breed (backend rule `not_in_box`; the parent selection offers only eligible Blobs and explains what to do when no pair exists)
+- [x] Breeding Box and Nursery on one page (`/breeding`, Breeding Box above the Nursery; `/nursery` redirects)
+- [x] One "Breeding" navigation link with an active state, English and German
 
 ## Milestone 9 — Shop and Achievements
 

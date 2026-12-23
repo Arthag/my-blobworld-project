@@ -17,6 +17,8 @@ class BreedingException extends RuntimeException
 
     public const NOT_ADULT = 'not_adult';
 
+    public const NOT_IN_BOX = 'not_in_box';
+
     public const ALREADY_BREEDING = 'already_breeding';
 
     public const BOX_BUSY = 'box_busy';

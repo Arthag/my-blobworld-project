@@ -29,6 +29,9 @@ Route::middleware('guest')->group(function () {
     Route::post('/login', [AuthenticatedSessionController::class, 'store'])->middleware('throttle:6,1');
 });
 
+// The Nursery is part of the Breeding page.
+Route::redirect('/nursery', '/breeding', 301);
+
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
     Route::get('/blobs', [BlobController::class, 'index'])->name('blobs.index');
@@ -38,7 +41,6 @@ Route::middleware('auth')->group(function () {
     Route::post('/breeding', [BreedingController::class, 'store'])->name('breeding.store');
     Route::post('/breeding/{session}/collect', [BreedingController::class, 'collect'])->name('breeding.collect');
     Route::get('/inventory', [InventoryController::class, 'index'])->name('inventory.index');
-    Route::get('/nursery', [HabitatPagesController::class, 'nursery'])->name('nursery.index');
     Route::get('/boxes', [HabitatPagesController::class, 'boxes'])->name('boxes.index');
     Route::get('/field', [HabitatPagesController::class, 'field'])->name('field.index');
 });

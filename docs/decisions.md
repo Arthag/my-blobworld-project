@@ -580,3 +580,21 @@ These confirm the proposals of section 12.
 - **Browser:** the countdown starts from the server's `secondsRemaining` and asks Laravel again when it reaches zero. Collecting
   redirects to the Nursery with a one-time message (`flash.collected`).
 - **Parents are "returned" implicitly:** they never leave their habitats; the session just stops locking them.
+
+## 15. Post-Milestone 8 adjustments (decided)
+
+- **Breeding location rule.** Only Blobs placed in a Blob Box can be parents. Open Field Blobs, Nursery Blobs (even adults) and Blobs
+  without a habitat cannot. `BreedingService::blockReason()` checks the habitat type (new reason `not_in_box`, message "Only Blobs in a
+  Blob Box can breed."), and `start()` therefore enforces it on the server for every request. This refines the eligibility rules of
+  section 12; all other rules still apply. The released-Blob rule is unchanged.
+- **Parent selection** shows only eligible Blobs (adult, in a Blob Box, not breeding), chosen on the server. Without an eligible
+  mother and father it shows a message that adult Blobs must be placed in Blob Boxes first. Players move adults there with the
+  existing move control.
+- **One page for Breeding and Nursery.** `/breeding` renders the Breeding Box above the Nursery (`Breeding/Index` with the
+  `NurserySection` component; props `session`, `blobs`, `nurseryBlobs`, `habitats`). `/nursery` is a permanent redirect. The standalone
+  Nursery page and its controller method were removed. The shared renderer and all move and release controls are reused.
+- **Collecting** now redirects to `/breeding`, where the new Nursery Blob and the coin message appear.
+- **Navigation:** one "Breeding" link (German "Zucht") replaces "Nursery" and "Breeding Box". The current page's link is highlighted and
+  has `aria-current="page"`; it also stays active on sub-paths.
+- **Consequence to keep in mind:** a newborn's parents are in Blob Boxes, which hold one Blob each. A player with three Blob Boxes can
+  therefore keep at most three potential parents ready at once; more Blob Boxes arrive with Milestone 9.

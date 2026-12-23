@@ -3,9 +3,8 @@
 // Deutsche UI-Texte. Fehlende Schlüssel fallen auf lang/en/app.php zurück.
 return [
     'nav' => [
-        'nursery' => 'Kinderstube',
         'inventory' => 'Inventar',
-        'breeding' => 'Zuchtbox',
+        'breeding' => 'Zucht',
         'boxes' => 'Blob-Boxen',
         'field' => 'Freifläche',
         'blobs' => 'Meine Blobs',
@@ -44,8 +43,6 @@ return [
     'habitat' => [
         'blob_box' => 'Blob-Box :position',
         'nursery' => 'Kinderstube',
-        'inventory' => 'Inventar',
-        'breeding' => 'Zuchtbox',
         'open_field' => 'Freifläche',
         'occupancy' => ':occupied / :capacity',
     ],
@@ -94,13 +91,15 @@ return [
         'view_inventory' => 'Inventar ansehen',
     ],
     'breeding' => [
-        'title' => 'Zuchtbox',
-        'intro' => 'Wähle einen weiblichen und einen männlichen erwachsenen Blob. Der Nachwuchs ist nach 10 Minuten fertig.',
+        'title' => 'Zucht',
+        'box_title' => 'Zuchtbox',
+        'intro' => 'Wähle einen weiblichen und einen männlichen erwachsenen Blob aus deinen Blob-Boxen. Der Nachwuchs ist nach 10 Minuten fertig.',
+        'no_pair' => 'Es gibt noch kein geeignetes Paar. Nur erwachsene Blobs in einer Blob-Box können züchten, ein Weibchen und ein Männchen. Bringe erwachsene Blobs zuerst von der Freifläche oder aus der Kinderstube in eine Blob-Box.',
         'intro_running' => 'Die Zuchtbox ist belegt. Die Eltern bleiben in ihren Lebensräumen, können aber nicht anderweitig genutzt werden.',
         'pick_female' => 'Mutter (weiblich)',
         'pick_male' => 'Vater (männlich)',
-        'none_female' => 'Du hast noch keine weiblichen Blobs.',
-        'none_male' => 'Du hast noch keine männlichen Blobs.',
+        'none_female' => 'Kein geeignetes Weibchen in deinen Blob-Boxen.',
+        'none_male' => 'Kein geeignetes Männchen in deinen Blob-Boxen.',
         'start' => 'Zucht starten',
         'remaining' => 'Nachwuchs fertig in :time',
         'ready' => 'Der Vorhang ist offen: Der Nachwuchs ist fertig!',
@@ -110,6 +109,7 @@ return [
             'released' => 'Freigelassen',
             'already_breeding' => 'Züchtet gerade',
             'not_adult' => 'Noch nicht erwachsen',
+            'not_in_box' => 'Nicht in einer Blob-Box',
         ],
     ],
     'lights' => [

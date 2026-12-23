@@ -4,9 +4,8 @@
 // Keep lang/de/app.php in sync; missing German keys fall back to these.
 return [
     'nav' => [
-        'nursery' => 'Nursery',
         'inventory' => 'Inventory',
-        'breeding' => 'Breeding Box',
+        'breeding' => 'Breeding',
         'boxes' => 'Blob Boxes',
         'field' => 'Open Field',
         'blobs' => 'My Blobs',
@@ -45,8 +44,6 @@ return [
     'habitat' => [
         'blob_box' => 'Blob Box :position',
         'nursery' => 'Nursery',
-        'inventory' => 'Inventory',
-        'breeding' => 'Breeding Box',
         'open_field' => 'Open Field',
         'occupancy' => ':occupied / :capacity',
     ],
@@ -95,13 +92,15 @@ return [
         'view_inventory' => 'View inventory',
     ],
     'breeding' => [
-        'title' => 'Breeding Box',
-        'intro' => 'Pick one female and one male adult Blob. Their offspring is ready after 10 minutes.',
+        'title' => 'Breeding',
+        'box_title' => 'Breeding Box',
+        'intro' => 'Pick one female and one male adult Blob from your Blob Boxes. Their offspring is ready after 10 minutes.',
+        'no_pair' => 'There is no eligible pair yet. Only adult Blobs that are placed in a Blob Box can breed, one female and one male. Move adult Blobs from the Open Field or the Nursery to a Blob Box first.',
         'intro_running' => 'The Breeding Box is in use. The parents stay in their habitats but cannot be used elsewhere.',
         'pick_female' => 'Mother (female)',
         'pick_male' => 'Father (male)',
-        'none_female' => 'You have no female Blobs yet.',
-        'none_male' => 'You have no male Blobs yet.',
+        'none_female' => 'No eligible female Blob in your Blob Boxes.',
+        'none_male' => 'No eligible male Blob in your Blob Boxes.',
         'start' => 'Start breeding',
         'remaining' => 'Offspring ready in :time',
         'ready' => 'The curtain is open: the offspring is ready!',
@@ -111,6 +110,7 @@ return [
             'released' => 'Released',
             'already_breeding' => 'Currently breeding',
             'not_adult' => 'Not an adult yet',
+            'not_in_box' => 'Not in a Blob Box',
         ],
     ],
     'lights' => [

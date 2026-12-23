@@ -16,7 +16,7 @@ export type BlobLockReason = 'released' | 'breeding' | 'nursery_not_adult';
 export type BlobReleaseBlockReason = 'already_released' | 'breeding' | 'not_adult';
 
 /** Reasons a Blob cannot be a breeding parent, gender aside (App\Services\Breeding\BreedingService::blockReason). */
-export type BlobBreedBlockReason = 'released' | 'already_breeding' | 'not_adult';
+export type BlobBreedBlockReason = 'released' | 'already_breeding' | 'not_adult' | 'not_in_box';
 
 /** Derived by Laravel from the birthday, never stored. */
 export type GrowthStage = 'baby' | 'juvenile' | 'adult';
