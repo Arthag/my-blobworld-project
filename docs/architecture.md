@@ -305,6 +305,23 @@ blobworld/
 - Data that React displays is produced by Laravel API Resources (`BlobResource`, `HabitatResource`),
   and the matching TypeScript types in `resources/js/types/` are written by hand.
 
+## Localization
+
+- Supported languages are `config/blobworld.php` `locales` (`en` default, `de`). The locale comes from the signed-in player (`users.locale`),
+  then the session, then the default (`SetLocale` middleware). `POST /locale` changes it and returns to the same page.
+- **UI text** lives in `lang/{locale}/app.php`. `TranslationBundle` sends it to React as flattened dot keys; German falls back to English per key.
+  **Server messages** (errors, validation, game content) live in the other `lang/{locale}/*.php` files and are translated by Laravel.
+- React: `useTranslation()` returns `t(key, replacements)` and `tc(key, count, replacements)`; `useFormat()` formats numbers, dates and times
+  for the language. The pure logic is in `resources/js/lib/translate.ts` and tested with `npm run test:i18n`.
+
+### Adding or changing text
+1. Add the key to `lang/en/app.php` (UI) or the matching server file, and the same key to `lang/de/...`. Keep the same `:placeholders`.
+2. Use it: `t('group.key')`, `tc('group.key', count)` for plurals (entry `'{1} :count x|[0,*] :count xs'`), `__()` or `trans_choice()` in PHP.
+3. A dynamic key such as `` t(`growth.`) `` needs an entry for every enum value; add the prefix and values to
+   `LocalizationTest::dynamicKeys()`. A new server error reason needs a message under `errors` in its group.
+4. Run `php artisan test --filter=LocalizationTest`: it checks both languages for the same files, keys and placeholders, every key React uses,
+   every exception reason, and the translated game content. Never translate identifiers or player-created Blob names.
+
 ## Habitats and Moving Blobs
 
 - `HabitatService` is the only place that moves Blobs between habitats. It locks the Blob and the

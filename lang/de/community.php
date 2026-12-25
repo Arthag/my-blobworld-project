@@ -1,6 +1,6 @@
 <?php
 
-// Meldungen des Servers zu Gemeinschafts-Angeboten. Die Schlüssel entsprechen App\Exceptions\OfferException.
+// Meldungen des Servers zu Community-Angeboten. Die Schlüssel entsprechen App\Exceptions\OfferException.
 return [
     'errors' => [
         'not_owner' => 'Dieser Blob gehört dir nicht.',

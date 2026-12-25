@@ -2,6 +2,7 @@ import { Head, useForm, usePage } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 
 import AppLayout from '@/components/AppLayout';
+import { useFormat } from '@/hooks/useFormat';
 import { useTranslation } from '@/hooks/useTranslation';
 import type { SharedProps } from '@/types/shared';
 import type { ShopProduct } from '@/types/shop';
@@ -11,7 +12,8 @@ interface ShopProps {
 }
 
 export default function Index({ products }: ShopProps) {
-    const { t } = useTranslation();
+    const { t, tc } = useTranslation();
+    const format = useFormat();
     const { auth, flash } = usePage<SharedProps>().props;
 
     return (
@@ -24,7 +26,7 @@ export default function Index({ products }: ShopProps) {
                         <p className="text-stone-600">{t('shop.intro')}</p>
                     </div>
                     <p className="rounded-full bg-amber-200 px-4 py-2 font-semibold text-amber-950" data-testid="shop-balance">
-                        {t('shop.balance')}: {auth.user?.coins ?? 0}
+                        {t('shop.balance')}: {format.number(auth.user?.coins ?? 0)}
                     </p>
                 </div>
 
@@ -51,7 +53,7 @@ export default function Index({ products }: ShopProps) {
 }
 
 function ProductCard({ product, coins }: { product: ShopProduct; coins: number }) {
-    const { t } = useTranslation();
+    const { t, tc } = useTranslation();
     const form = useForm({ purchased: product.purchased });
     const errors = form.errors as Record<string, string>;
 
@@ -68,7 +70,7 @@ function ProductCard({ product, coins }: { product: ShopProduct; coins: number }
                 <h2 className="text-xl font-semibold">{product.name}</h2>
                 {product.price !== null && (
                     <p className="shrink-0 rounded-full bg-amber-100 px-3 py-1 text-sm font-semibold" data-testid="product-price">
-                        {t('shop.price')}: {product.price}
+                        {t('shop.price')}: {tc('coins.count', product.price)}
                     </p>
                 )}
             </div>
@@ -76,8 +78,8 @@ function ProductCard({ product, coins }: { product: ShopProduct; coins: number }
 
             <div className="space-y-1 text-sm text-stone-700">
                 <p data-testid="product-bought">{t('shop.bought', { purchased: product.purchased, limit: product.limit })}</p>
-                {product.details.owned !== undefined && <p>{t('shop.owned', { count: product.details.owned })}</p>}
-                {product.details.starter !== undefined && <p>{t('shop.free_boxes', { count: product.details.starter })}</p>}
+                {product.details.owned !== undefined && <p>{tc('shop.owned', product.details.owned)}</p>}
+                {product.details.starter !== undefined && <p>{tc('shop.free_boxes', product.details.starter)}</p>}
                 {product.details.prices && <p>{t('shop.schedule', { prices: product.details.prices.join(' / ') })}</p>}
             </div>
 
@@ -90,11 +92,11 @@ function ProductCard({ product, coins }: { product: ShopProduct; coins: number }
                     ? t('shop.sold_out')
                     : form.processing
                       ? t('shop.buying')
-                      : t('shop.buy', { price: product.price ?? 0 })}
+                      : t('shop.buy', { price: tc('coins.count', product.price ?? 0) })}
             </button>
             {product.blockReason === 'not_enough_coins' && product.price !== null && (
                 <p role="status" data-testid="need-coins" className="text-sm text-amber-900">
-                    {t('shop.need_coins', { missing: product.price - coins })}
+                    {tc('shop.need_coins', product.price - coins)}
                 </p>
             )}
             {errors.purchase && <p role="alert" className="text-sm text-red-700">{errors.purchase}</p>}

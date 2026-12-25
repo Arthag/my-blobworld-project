@@ -6,6 +6,7 @@ import MoveBlobControl from '@/components/habitats/MoveBlobControl';
 import ReleaseBlobControl from '@/components/habitats/ReleaseBlobControl';
 import { useBlobLabels } from '@/hooks/useBlobLabels';
 import { useGrowthRefresh } from '@/hooks/useGrowthRefresh';
+import { useFormat } from '@/hooks/useFormat';
 import { useTranslation } from '@/hooks/useTranslation';
 import type { Blob, LightingMode } from '@/types/blob';
 import type { Habitat } from '@/types/habitat';
@@ -22,7 +23,8 @@ interface NurserySectionProps {
  * out or be released. Must be rendered inside a BlobRenderProvider (the Breeding page provides it).
  */
 export default function NurserySection({ habitats, blobs }: NurserySectionProps) {
-    const { t } = useTranslation();
+    const { t, tc } = useTranslation();
+    const format = useFormat();
     const { ageLabel, timeUntilLabel } = useBlobLabels();
     const nursery = habitats.find((habitat) => habitat.type === 'nursery');
     const [lighting, setLighting] = useState<LightingMode>('normal');
@@ -40,7 +42,7 @@ export default function NurserySection({ habitats, blobs }: NurserySectionProps)
                     <p className="text-stone-600">{t('nursery.intro')}</p>
                     {nursery && (
                         <p className="text-stone-600" data-testid="nursery-occupancy">
-                            {t('nursery.occupancy', { occupied: nursery.occupied, capacity: nursery.capacity })}
+                            {tc('nursery.occupancy', nursery.capacity, { occupied: nursery.occupied, capacity: nursery.capacity })}
                         </p>
                     )}
                 </div>
@@ -68,7 +70,7 @@ export default function NurserySection({ habitats, blobs }: NurserySectionProps)
                                         {t(`gender.${blob.gender}`)} · {t(`growth.${blob.growthStage}`)} · {ageLabel(blob)}
                                     </p>
                                     <p className="text-center text-xs text-stone-500">
-                                        {t('nursery.size', { visual: blob.visualSize.toFixed(2), adult: blob.genes.size.toFixed(2) })}
+                                        {t('nursery.size', { visual: format.number(blob.visualSize, 2), adult: format.number(blob.genes.size, 2) })}
                                     </p>
                                     {blob.growthStage === 'adult' ? (
                                         <p className="rounded-full bg-green-100 px-3 py-1 text-center text-xs font-medium text-green-900">

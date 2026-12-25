@@ -1,6 +1,7 @@
 import { Head } from '@inertiajs/react';
 
 import AppLayout from '@/components/AppLayout';
+import { useFormat } from '@/hooks/useFormat';
 import { useTranslation } from '@/hooks/useTranslation';
 import type { AchievementStatus } from '@/types/achievements';
 
@@ -9,9 +10,8 @@ interface AchievementsProps {
 }
 
 export default function Index({ achievements }: AchievementsProps) {
-    const { t, locale } = useTranslation();
-    const formatDate = (iso: string) =>
-        new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(iso));
+    const { t } = useTranslation();
+    const formatDate = useFormat().date;
 
     return (
         <AppLayout>

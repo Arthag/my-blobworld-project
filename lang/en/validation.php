@@ -197,6 +197,22 @@ return [
     |
     */
 
-    'attributes' => [],
+    'attributes' => [
+        'name' => 'name',
+        'email' => 'email address',
+        'password' => 'password',
+        'password_confirmation' => 'password confirmation',
+        'locale' => 'language',
+        'blob_id' => 'Blob',
+        'mother_id' => 'mother',
+        'father_id' => 'father',
+        'habitat_id' => 'habitat',
+        'fee' => 'fee',
+        'gender' => 'gender',
+        'owner' => 'owner',
+        'min_community' => 'minimum number of community breeds',
+        'purchased' => 'number of bought Blob Boxes',
+        'page' => 'page',
+    ],
 
 ];

@@ -1,4 +1,5 @@
 import { Link, router, usePage } from '@inertiajs/react';
+import { useEffect } from 'react';
 import type { ReactNode } from 'react';
 
 import { useTranslation } from '@/hooks/useTranslation';
@@ -16,7 +17,12 @@ interface AppLayoutProps {
 export default function AppLayout({ children }: AppLayoutProps) {
     const page = usePage<SharedProps>();
     const { auth, appName, locales, locale, flash } = page.props;
-    const { t } = useTranslation();
+    const { t, tc } = useTranslation();
+
+    // The server renders <html lang>; an Inertia visit does not reload the document, so keep it in step.
+    useEffect(() => {
+        document.documentElement.lang = locale;
+    }, [locale]);
     // The Nursery lives on the Breeding page, so there is a single link for both.
     const navLinks = [
         { href: '/breeding', label: 'nav.breeding' },
@@ -55,7 +61,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
                                     title={t('coins.label')}
                                     className="rounded-full bg-amber-200 px-3 py-1 font-semibold text-amber-950"
                                 >
-                                    {t('coins.balance', { count: auth.user.coins })}
+                                    {tc('coins.count', auth.user.coins)}
                                 </span>
                                 <span className="hidden text-stone-500 lg:inline">{auth.user.name}</span>
                                 <button
@@ -76,15 +82,23 @@ export default function AppLayout({ children }: AppLayoutProps) {
                                 </Link>
                             </>
                         )}
-                        <div className="flex gap-1" role="group" aria-label={t('nav.language')}>
+                        <div
+                            className="flex overflow-hidden rounded-full border border-stone-400 bg-white/70"
+                            role="group"
+                            aria-label={t('nav.language')}
+                            data-testid="language-switch"
+                        >
                             {locales.map((code) => (
                                 <button
                                     key={code}
                                     type="button"
+                                    lang={code}
                                     aria-pressed={code === locale}
+                                    aria-label={t(`languages.${code}`)}
+                                    title={t(`languages.${code}`)}
                                     onClick={() => router.post('/locale', { locale: code }, { preserveScroll: true })}
-                                    className={`rounded px-2 py-1 text-xs font-semibold uppercase ${
-                                        code === locale ? 'bg-stone-800 text-white' : 'text-stone-600 hover:bg-white'
+                                    className={`min-h-8 min-w-10 px-3 py-1 text-xs font-bold uppercase ${
+                                        code === locale ? 'bg-stone-800 text-white' : 'text-stone-700 hover:bg-amber-100'
                                     }`}
                                 >
                                     {code}
@@ -97,7 +111,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
             {flash.collected && (
                 <div role="status" data-testid="collected-message" className="relative z-10 border-b border-green-300 bg-green-100">
                     <div className="mx-auto max-w-6xl px-6 py-2 text-sm text-green-950">
-                        {t('breeding.collected_message', { coins: flash.collected.coins })}
+                        {t('breeding.collected_message', { coins: tc('coins.count', flash.collected.coins) })}
                         {flash.collected.achievements.map((achievement) => (
                             <p key={achievement.key} data-testid="achievement-unlocked" className="mt-1 font-semibold">
                                 {achievement.icon} {t('achievements.unlocked_message', { name: achievement.name })} –{' '}

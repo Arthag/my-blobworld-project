@@ -80,7 +80,7 @@ Read the relevant documentation before implementing features.
 - Make the 3D Blobs the visual focus.
 - Use Tailwind CSS for styling.
 - Support normal and Gloom display modes.
-- Support German and English translations.
+- Support German and English translations. Never hard-code user-facing text: add it to both language catalogs (see "Localization" in `docs/architecture.md`).
 
 ## Three.js Rendering
 

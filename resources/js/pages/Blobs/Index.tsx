@@ -4,6 +4,7 @@ import AppLayout from '@/components/AppLayout';
 import BreedStats from '@/components/BreedStats';
 import { BlobRenderProvider, BlobViewer } from '@/components/blobs';
 import { useBlobLabels } from '@/hooks/useBlobLabels';
+import { useFormat } from '@/hooks/useFormat';
 import { useTranslation } from '@/hooks/useTranslation';
 import type { Blob } from '@/types/blob';
 import type { Habitat } from '@/types/habitat';
@@ -15,6 +16,7 @@ interface BlobsIndexProps {
 
 export default function Index({ blobs, habitats }: BlobsIndexProps) {
     const { t } = useTranslation();
+    const format = useFormat();
     const { habitatLabel, ageLabel } = useBlobLabels();
 
     function locationLabel(blob: Blob): string {
@@ -54,7 +56,7 @@ export default function Index({ blobs, habitats }: BlobsIndexProps) {
                                         {t(`gender.${blob.gender}`)} · {t(`growth.${blob.growthStage}`)} · {ageLabel(blob)}
                                     </p>
                                     <p className="text-center text-xs text-stone-500">
-                                        {t(`material.${blob.genes.meshMaterialModel}`)} · {t('blobs.size', { size: blob.genes.size.toFixed(1) })}
+                                        {t(`material.${blob.genes.meshMaterialModel}`)} · {t('blobs.size', { size: format.number(blob.genes.size, 1) })}
                                     </p>
                                     <p className="text-center text-xs font-medium text-stone-600">{locationLabel(blob)}</p>
                                     {blob.isOffered && <p className="text-center text-xs font-medium text-amber-800">{t('stats.offered')}</p>}

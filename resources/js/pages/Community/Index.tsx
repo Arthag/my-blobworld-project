@@ -6,6 +6,7 @@ import AppLayout from '@/components/AppLayout';
 import BreedStats from '@/components/BreedStats';
 import { BlobRenderProvider, BlobViewer } from '@/components/blobs';
 import { useBlobLabels } from '@/hooks/useBlobLabels';
+import { useFormat } from '@/hooks/useFormat';
 import { useTranslation } from '@/hooks/useTranslation';
 import type { Blob } from '@/types/blob';
 import type { CommunityFilters, CommunityLimits, CommunityOffer } from '@/types/community';
@@ -24,7 +25,7 @@ interface CommunityProps {
 }
 
 export default function Index({ offers, pagination, filters, myOffers, offerableBlobs, ownParents, boxFree, limits }: CommunityProps) {
-    const { t } = useTranslation();
+    const { t, tc } = useTranslation();
 
     return (
         <AppLayout>
@@ -41,7 +42,7 @@ export default function Index({ offers, pagination, filters, myOffers, offerable
                     <section aria-labelledby="browse-heading" className="space-y-4">
                         <h2 id="browse-heading" className="text-2xl font-bold">{t('community.browse_title')}</h2>
                         <FilterForm filters={filters} />
-                        <p className="text-sm text-stone-600" data-testid="offer-total">{t('community.results', { total: pagination.total })}</p>
+                        <p className="text-sm text-stone-600" data-testid="offer-total">{tc('community.results', pagination.total)}</p>
                         {offers.length === 0 ? (
                             <p data-testid="no-offers" className="rounded-xl border-2 border-dashed border-amber-300 p-6 text-center text-stone-600">
                                 {t('community.empty')}
@@ -64,7 +65,7 @@ export default function Index({ offers, pagination, filters, myOffers, offerable
 }
 
 function MyOffers({ offers, offerableBlobs, limits }: { offers: CommunityOffer[]; offerableBlobs: Blob[]; limits: CommunityLimits }) {
-    const { t } = useTranslation();
+    const { t, tc } = useTranslation();
     const form = useForm({ blob_id: '', fee: String(limits.feeMin) });
     const errors = form.errors as Record<string, string>;
     const full = offers.length >= limits.maxOffers;
@@ -144,14 +145,15 @@ function OfferCard({ offer, own = false, ownParents = [], boxFree = false }: {
     ownParents?: Blob[];
     boxFree?: boolean;
 }) {
-    const { t, locale } = useTranslation();
+    const { t, tc } = useTranslation();
+    const format = useFormat();
     const { ageLabel } = useBlobLabels();
     const { blob } = offer;
 
     const availability = offer.available
         ? t('community.available')
         : offer.availableAt
-          ? t('community.busy_until', { time: new Date(offer.availableAt).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' }) })
+          ? t('community.busy_until', { time: format.time(offer.availableAt) })
           : t('community.busy_owner');
 
     return (
@@ -162,7 +164,7 @@ function OfferCard({ offer, own = false, ownParents = [], boxFree = false }: {
                 {t(`gender.${blob.gender}`)} · {t(`growth.${blob.growthStage}`)} · {ageLabel(blob)}
             </p>
             {!own && <p className="text-center text-xs text-stone-600">{t('community.offered_by', { owner: offer.ownerName })}</p>}
-            <p className="text-center text-sm font-semibold" data-testid="offer-fee">{t('community.fee', { fee: offer.fee })}</p>
+            <p className="text-center text-sm font-semibold" data-testid="offer-fee">{tc('coins.count', offer.fee)}</p>
             <p
                 data-testid="offer-availability"
                 data-available={offer.available}
@@ -197,7 +199,7 @@ function WithdrawButton({ offer }: { offer: CommunityOffer }) {
 }
 
 function BreedControl({ offer, ownParents, boxFree }: { offer: CommunityOffer; ownParents: Blob[]; boxFree: boolean }) {
-    const { t } = useTranslation();
+    const { t, tc } = useTranslation();
     const partners = ownParents.filter((candidate) => candidate.gender !== offer.blob.gender);
     const [selected, setSelected] = useState('');
     const form = useForm({ blob_id: '' });
@@ -235,7 +237,7 @@ function BreedControl({ offer, ownParents, boxFree }: { offer: CommunityOffer; o
                 disabled={selected === '' || !offer.available}
                 className="w-full rounded-full bg-stone-800 px-4 py-2 text-sm font-medium text-white disabled:opacity-40"
             >
-                {t('community.breed', { fee: offer.fee })}
+                {t('community.breed', { fee: tc('coins.count', offer.fee) })}
             </button>
             {errors.breeding && <p role="alert" className="text-sm text-red-700">{errors.breeding}</p>}
         </form>

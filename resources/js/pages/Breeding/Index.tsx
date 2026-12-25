@@ -143,7 +143,7 @@ function ParentColumn({ gender, blobs, selected, onSelect }: {
 }
 
 function RunningSession({ session }: { session: BreedingSession }) {
-    const { t } = useTranslation();
+    const { t, tc } = useTranslation();
     const form = useForm({});
     const remaining = useCountdown(session.secondsRemaining, session.ready, ['session']);
     const errors = form.errors as Record<string, string>;
@@ -156,7 +156,7 @@ function RunningSession({ session }: { session: BreedingSession }) {
         <section aria-label={t('breeding.title')} className="space-y-4">
             {session.community && (
                 <p data-testid="session-community" className="text-sm text-stone-700">
-                    {t('community.session_info', { owner: session.community.ownerName, fee: session.community.fee })}
+                    {t('community.session_info', { owner: session.community.ownerName, fee: tc('coins.count', session.community.fee) })}
                 </p>
             )}
             <div className="relative rounded-2xl border border-amber-200 p-4">

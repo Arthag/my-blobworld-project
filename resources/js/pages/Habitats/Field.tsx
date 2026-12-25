@@ -18,7 +18,7 @@ interface FieldProps {
 }
 
 export default function Field({ habitats, blobs }: FieldProps) {
-    const { t } = useTranslation();
+    const { t, tc } = useTranslation();
     const { ageLabel } = useBlobLabels();
     const field = habitats.find((habitat) => habitat.type === 'open_field');
     const [lighting, setLighting] = useState<LightingMode>('normal');
@@ -36,7 +36,7 @@ export default function Field({ habitats, blobs }: FieldProps) {
                             <h1 className="text-3xl font-bold">{t('field.title')}</h1>
                             {field && (
                                 <p className="text-stone-600" data-testid="field-occupancy">
-                                    {t('field.occupancy', { occupied: field.occupied, capacity: field.capacity })}
+                                    {tc('field.occupancy', field.capacity, { occupied: field.occupied, capacity: field.capacity })}
                                 </p>
                             )}
                         </div>

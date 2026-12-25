@@ -5,7 +5,8 @@
     "scripts": {
         "dev": "vite",
         "build": "tsc --noEmit && vite build",
-        "typecheck": "tsc --noEmit"
+        "typecheck": "tsc --noEmit",
+        "test:i18n": "node --test --experimental-strip-types resources/js/lib/translate.test.ts"
     },
     "dependencies": {
         "@inertiajs/react": "^3.12.0",

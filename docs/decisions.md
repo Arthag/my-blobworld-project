@@ -716,3 +716,58 @@ Milestone 9, PHPUnit is single-process: simultaneous requests are tested as sequ
 - The owner is not notified when their Blob is used; they see the fee in their coins and the community count on the Blob.
 - Two accounts of one person can pass coins between themselves through fees. That is cheap to detect later from the ledger.
 - Whether a player with only one Blob Box can use it for both an own parent and an offer: an offered Blob occupies its box.
+
+## 18. Milestone 11 decisions: localization polish (decided)
+
+The localization infrastructure from Milestone 3 was kept (Laravel lang files, `SetLocale`, shared Inertia props, `useTranslation`,
+the language switch). No second translation framework was introduced.
+
+### Audit result
+- The React code and the Laravel responses had no hard-coded user-facing sentences left. Internal exceptions (`InvalidArgumentException`,
+  `LogicException`) are developer messages and stay English. The developer-only prototype page (`/prototype/blobs`, local and testing
+  environments only) is not translated.
+- There is no coin transaction history page, so ledger reasons (`breeding_reward`, `community_fee_paid`, ...) are internal identifiers
+  that are never shown. If a history page is added, its labels go into `lang/{locale}/app.php`, keyed by the reason value.
+- What was missing and was added: plural forms (days, coins, Blobs, offers, Blob Boxes), locale-aware numbers, the German validation
+  messages for all rules the application can trigger plus readable field names in both languages (`validation.attributes`), German
+  `pagination` and `passwords` files, full language names for the selector, and the `<html lang>` update after a language switch (an
+  Inertia visit does not reload the document).
+
+### Conventions
+- **Plurals** use Laravel's `trans_choice` syntax inside the catalog entry: `'{1} :count coin|[0,*] :count coins'`. Server code calls
+  `trans_choice()`, React calls `tc(key, count, replacements)`; both read the same entry. `:count` is filled automatically.
+- **Numbers and dates** are formatted with `Intl` for the selected language (`useFormat()`: `number`, `date`, `time`; `t()` formats every
+  number placeholder). Timestamps stay UTC ISO strings; dates of stored events are shown in UTC, clock times in the player's own zone.
+- **Sentences are never assembled from fragments.** A placeholder may hold a formatted value (for example a coin amount from
+  `coins.count`), but the grammar around it lives in one catalog entry.
+- **Identifiers are not translated.** Enum values, item keys, achievement keys and ledger reasons are stable; display names live in the
+  catalogs under those keys (`items.fruit_*`, `achievements.*`, `shop.products.*`). Player-created Blob names are never translated.
+- **Missing keys** show as the key itself and, in development, log `[i18n] Missing translation key` once. `LocalizationTest` fails when
+  a key that React uses (`t('...')`, `tc('...')`, navigation labels, or dynamic prefixes) is missing in either language.
+
+### German terminology (kept consistent in every page)
+| English | German |
+|---|---|
+| Blob Box | Blob-Box (plural Blob-Boxen) |
+| Breeding / Breeding Box | Zucht / Zuchtbox |
+| Offspring | Nachwuchs |
+| Nursery | Kinderstube |
+| Open Field | Freifläche |
+| Inventory | Inventar |
+| Shop | Shop |
+| Achievements | Erfolge |
+| Community, Community offers | Community, Community-Angebote (Milestone 10 used "Gemeinschaft"; changed to the common loanword) |
+| Release (a Blob) | freilassen |
+| Gloom | Gloom is not shown as a word in the UI; lights are "Licht an / Licht aus" |
+| coin(s) | Münze(n) |
+| fee | Gebühr |
+
+### Language selection
+- A bordered two-button group "EN | DE" in the header, with full names ("English", "Deutsch") as accessible names and tooltips. It is
+  part of the shared layout, so it also appears for guests and on every page, and it wraps with the navigation on narrow screens.
+- `POST /locale` saves the language in the session and, for a signed-in player, in `users.locale`, then returns to the same page.
+  Priority: signed-in player, then session, then English. Unsupported values fall back to English. Registration keeps a guest's choice.
+
+### Not changed
+No additional languages (adding one means adding the code to `config/blobworld.php` `locales`, a `lang/{code}` folder and a name under
+`languages` in `app.php`), no new gameplay.

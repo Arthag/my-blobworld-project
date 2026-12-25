@@ -20,7 +20,7 @@ export function splitDuration(milliseconds: number): { days: number; hours: numb
 
 /** Translated text for Blobs and habitats, shared by every page that lists them. */
 export function useBlobLabels() {
-    const { t } = useTranslation();
+    const { t, tc } = useTranslation();
 
     const habitatLabel = (habitat: Habitat): string =>
         t(`habitat.${habitat.type}`, { position: habitat.position });
@@ -31,7 +31,7 @@ export function useBlobLabels() {
         if (days === 0) {
             return t('blobs.born_today');
         }
-        return t(days === 1 ? 'blobs.age_day' : 'blobs.age_days', { count: days });
+        return tc('blobs.age', days);
     };
 
     /** Time until `isoTimestamp` (e.g. blob.adultAt), counted against the browser clock. */

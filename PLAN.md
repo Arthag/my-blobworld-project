@@ -113,11 +113,15 @@ Decisions are recorded in `docs/decisions.md` section 17: one session per Blob, 
 - [x] Allow breeding with community partners (`BreedingService::startWithOffer`, fee paid to the owner through `CoinService`, offspring belongs to the breeder)
 - [x] Breeding statistics per Blob (personal, community, total; derived from breeding sessions; shown on Blob and offer cards)
 
-## Milestone 11 — Localization Polish
+## Milestone 11 — Localization Polish (complete)
 
-- [ ] Complete English translations
-- [ ] Complete German translations
-- [x] Add language selection (done in Milestone 3: language switch, saved on the user)
+Decisions, conventions and the German glossary are in `docs/decisions.md` section 18; how to add a translation is in `docs/architecture.md` ("Localization").
+
+- [x] Complete English translations (audit of all pages, components and server responses; plural forms, locale-aware numbers and dates, readable validation field names)
+- [x] Complete German translations (every key of every catalog exists in both languages with the same placeholders; validation messages for all rules the app can trigger; consistent terminology, "Community" instead of "Gemeinschaft")
+- [x] Add language selection (done in Milestone 3; polished: visible EN / DE group with full names, works for guests and on mobile, `<html lang>` follows the switch)
+- [x] Tests: `LocalizationTest` (catalog parity, placeholders, plurals, every key React uses, error reasons, game content, switching, persistence, fallback) and `npm run test:i18n`
+- [x] Verified in Chrome in English and German at 1280 px and 390 px: no horizontal overflow, no missing keys, no console errors
 
 ## Version 2
 
