@@ -7,6 +7,7 @@ use App\Http\Controllers\BlobController;
 use App\Http\Controllers\BlobMoveController;
 use App\Http\Controllers\BlobReleaseController;
 use App\Http\Controllers\BreedingController;
+use App\Http\Controllers\CommunityController;
 use App\Http\Controllers\HabitatPagesController;
 use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\LocaleController;
@@ -42,6 +43,10 @@ Route::middleware('auth')->group(function () {
     Route::get('/breeding', [BreedingController::class, 'index'])->name('breeding.index');
     Route::post('/breeding', [BreedingController::class, 'store'])->name('breeding.store');
     Route::post('/breeding/{session}/collect', [BreedingController::class, 'collect'])->name('breeding.collect');
+    Route::get('/community', [CommunityController::class, 'index'])->name('community.index');
+    Route::post('/community/offers', [CommunityController::class, 'publish'])->name('community.publish');
+    Route::delete('/community/offers/{offer}', [CommunityController::class, 'withdraw'])->name('community.withdraw');
+    Route::post('/community/offers/{offer}/breed', [CommunityController::class, 'breed'])->name('community.breed');
     Route::get('/shop', [ShopController::class, 'index'])->name('shop.index');
     Route::post('/shop/{product}/purchase', [ShopController::class, 'purchase'])->name('shop.purchase');
     Route::get('/achievements', [AchievementController::class, 'index'])->name('achievements.index');

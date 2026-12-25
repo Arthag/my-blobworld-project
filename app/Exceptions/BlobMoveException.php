@@ -15,6 +15,8 @@ class BlobMoveException extends RuntimeException
 
     public const BREEDING = 'breeding';
 
+    public const OFFERED = 'offered';
+
     public const NURSERY_NOT_ADULT = 'nursery_not_adult';
 
     public const INVALID_TARGET = 'invalid_target';

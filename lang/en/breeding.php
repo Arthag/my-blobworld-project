@@ -14,5 +14,8 @@ return [
         'not_ready' => 'The offspring is not ready yet.',
         'already_collected' => 'This offspring has already been collected.',
         'nursery_full' => 'The Nursery is full. Move an adult out of the Nursery, then collect again.',
+        'offer_unavailable' => 'This offer is no longer available.',
+        'own_offer' => 'You cannot breed with your own offer. Use the Breeding Box instead.',
+        'not_enough_coins' => 'You do not have enough coins for the fee.',
     ],
 ];

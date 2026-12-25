@@ -32,6 +32,8 @@ class BreedingSessionResource extends JsonResource
             // Server clock: the browser counts down from this and then asks again.
             'secondsRemaining' => $ready ? 0 : (int) ceil($now->diffInSeconds($this->ends_at, false)),
             'ready' => $ready,
+            // Set when the session used a community offer: the owner's display name and the fee the breeder paid.
+            'community' => $this->offer_id ? ['ownerName' => $this->offer->owner->name, 'fee' => $this->fee_paid] : null,
             'mother' => new BlobResource($this->mother),
             'father' => new BlobResource($this->father),
             'offspring' => $ready ? [

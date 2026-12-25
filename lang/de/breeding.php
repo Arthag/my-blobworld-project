@@ -13,5 +13,8 @@ return [
         'not_ready' => 'Der Nachwuchs ist noch nicht fertig.',
         'already_collected' => 'Dieser Nachwuchs wurde bereits abgeholt.',
         'nursery_full' => 'Die Kinderstube ist voll. Lass einen Erwachsenen ausziehen und hole den Nachwuchs dann erneut ab.',
+        'offer_unavailable' => 'Dieses Angebot ist nicht mehr verfügbar.',
+        'own_offer' => 'Du kannst nicht mit deinem eigenen Angebot züchten. Nutze stattdessen die Zuchtbox.',
+        'not_enough_coins' => 'Du hast nicht genug Münzen für die Gebühr.',
     ],
 ];

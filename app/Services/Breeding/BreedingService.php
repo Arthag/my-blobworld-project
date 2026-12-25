@@ -8,7 +8,9 @@ use App\Enums\CoinReason;
 use App\Enums\GrowthStage;
 use App\Enums\HabitatType;
 use App\Exceptions\BreedingException;
+use App\Exceptions\InsufficientCoinsException;
 use App\Models\Blob;
+use App\Models\BreedingOffer;
 use App\Models\BreedingSession;
 use App\Models\User;
 use App\Services\Achievements\AchievementService;
@@ -71,6 +73,8 @@ class BreedingService
     }
 
     /**
+     * Starts a breeding session with two of the player's own Blobs.
+     *
      * @throws BreedingException
      */
     public function start(User $user, Blob $mother, Blob $father): BreedingSession
@@ -79,17 +83,61 @@ class BreedingService
             throw new BreedingException(BreedingException::SAME_BLOB);
         }
 
-        try {
-            return DB::transaction(function () use ($user, $mother, $father) {
-                // Lock both parents in id order, so two requests can never wait on each other.
-                $locked = Blob::query()->whereIn('id', [$mother->id, $father->id])->orderBy('id')->lockForUpdate()->get()->keyBy('id');
-                $mother = $locked->get($mother->id) ?? throw new BreedingException(BreedingException::NOT_OWNER);
-                $father = $locked->get($father->id) ?? throw new BreedingException(BreedingException::NOT_OWNER);
+        return $this->begin($user, $mother->id, $father->id, null);
+    }
 
-                foreach ([$mother, $father] as $parent) {
-                    if ($parent->user_id !== $user->id) {
+    /**
+     * Starts a session with one of the player's own Blobs and the Blob of another player's live offer
+     * (docs/decisions.md section 17). The breeder pays the offer's fee to the owner in the same transaction.
+     * The pair is sorted into mother and father by gender.
+     *
+     * @throws BreedingException
+     */
+    public function startWithOffer(User $user, Blob $ownBlob, BreedingOffer $offer): BreedingSession
+    {
+        if ($offer->user_id === $user->id) {
+            throw new BreedingException(BreedingException::OWN_OFFER);
+        }
+
+        return $this->begin($user, $ownBlob->id, $offer->blob_id, $offer->id);
+    }
+
+    private function begin(User $user, int $firstId, int $secondId, ?int $offerId): BreedingSession
+    {
+        try {
+            return DB::transaction(function () use ($user, $firstId, $secondId, $offerId) {
+                $offer = null;
+                if ($offerId !== null) {
+                    // Lock order for community breeding: both players (by id), then the Blobs (by id), then the offer.
+                    // Offers are published in the same order (player, then Blob), so nothing can wait in a circle.
+                    $ownerId = BreedingOffer::query()->whereKey($offerId)->value('user_id') ?? throw new BreedingException(BreedingException::OFFER_UNAVAILABLE);
+                    $players = User::query()->whereIn('id', [$user->id, $ownerId])->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+                }
+
+                // Lock both parents in id order, so two requests can never wait on each other.
+                $locked = Blob::query()->whereIn('id', [$firstId, $secondId])->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+                $first = $locked->get($firstId) ?? throw new BreedingException(BreedingException::NOT_OWNER);
+                $second = $locked->get($secondId) ?? throw new BreedingException(BreedingException::NOT_OWNER);
+
+                if ($offerId !== null) {
+                    $offer = BreedingOffer::query()->lockForUpdate()->find($offerId);
+                    if ($offer === null || ! $offer->isLive() || $offer->blob_id !== $secondId) {
+                        throw new BreedingException(BreedingException::OFFER_UNAVAILABLE);
+                    }
+                }
+
+                foreach ([$first, $second] as $parent) {
+                    $expectedOwner = $offer !== null && $parent->id === $offer->blob_id ? $offer->user_id : $user->id;
+                    if ($parent->user_id !== $expectedOwner) {
                         throw new BreedingException(BreedingException::NOT_OWNER);
                     }
+                }
+
+                if ($offer === null) {
+                    // Solo breeding keeps the explicit roles of the request.
+                    [$mother, $father] = [$first, $second];
+                } else {
+                    [$mother, $father] = $first->gender === BlobGender::Female ? [$first, $second] : [$second, $first];
                 }
                 if ($mother->gender !== BlobGender::Female || $father->gender !== BlobGender::Male) {
                     throw new BreedingException(BreedingException::WRONG_GENDER);
@@ -102,6 +150,16 @@ class BreedingService
                 // The Breeding Box holds one pair until the offspring is collected.
                 if ($this->activeSession($user) !== null) {
                     throw new BreedingException(BreedingException::BOX_BUSY);
+                }
+
+                if ($offer !== null) {
+                    // Paid once, here: the payment and the session are created in this one transaction.
+                    try {
+                        $this->coins->debit($user, $offer->fee, CoinReason::CommunityFeePaid);
+                    } catch (InsufficientCoinsException) {
+                        throw new BreedingException(BreedingException::NOT_ENOUGH_COINS);
+                    }
+                    $this->coins->credit($players->get($offer->user_id), $offer->fee, CoinReason::CommunityFeeReceived);
                 }
 
                 $startedAt = Date::now();
@@ -117,10 +175,12 @@ class BreedingService
                     'started_at' => $startedAt,
                     'ends_at' => $endsAt,
                     'status' => BreedingSessionStatus::Active,
+                    'offer_id' => $offer?->id,
+                    'fee_paid' => $offer?->fee ?? 0,
                 ]);
             });
         } catch (UniqueConstraintViolationException) {
-            // Two requests raced past the checks; the database allows only one active session.
+            // Two requests raced past the checks; the database allows only one active session per player.
             throw new BreedingException(BreedingException::BOX_BUSY);
         }
     }

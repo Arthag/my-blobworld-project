@@ -39,6 +39,12 @@ class BlobResource extends JsonResource
             'habitatId' => $this->habitat_id,
             'slot' => $this->slot,
             'isBreeding' => $this->isBreeding(),
+            // Has a live community offer (the Blob cannot be moved or released until it is withdrawn).
+            'isOffered' => $this->isOffered(),
+            // Breeding statistics, counted from breeding sessions (Blob::breedStats()).
+            'personalBreedCount' => $this->breedStats()['personal'],
+            'communityBreedCount' => $this->breedStats()['community'],
+            'totalBreedCount' => $this->breedStats()['total'],
             // Why the Blob cannot be moved right now, or null. The server decides; React only shows it.
             'lockReason' => app(HabitatService::class)->lockReason($this->resource),
             // Why the Blob cannot be released right now, or null when it can.

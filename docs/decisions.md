@@ -651,3 +651,68 @@ These confirm the proposals of section 12.
 
 Shop and Achievements are new links. The nav bar wraps on narrow screens (checked at 390 px) and the player name is only shown from
 the `lg` breakpoint to leave room. A dedicated mobile navigation is still a separate UI polish task.
+
+## 17. Milestone 10 decisions: community breeding (decided)
+
+Confirmed by the product owner after the readiness review. This closes "Define concurrent breeding rules".
+
+### Rules
+
+- **D1: one session per Blob at a time, for everyone.** A Blob (own or community) can be a parent of only one running session. An
+  offered Blob can still be bred by its owner whenever it is available; the owner's session then makes the offer show "busy".
+- **D2: a community parent is free at `ends_at`.** The Blob of another player is locked from the start of the session until the
+  session's `ends_at`, even if the breeder never collects. The breeder's *own* parent stays locked until collection (unchanged).
+  The offspring and its parent ids are stored with the session and are not affected. Collecting an older session cannot release a
+  newer lock, because locks are not stored: they are derived from the session rows and the clock.
+- **D3: publishing.** Only adult Blobs in a Blob Box that could breed right now can be offered (`BreedingService::blockReason`).
+  At most **3 live offers** per player, one live offer per Blob. The owner sets a **fee of 1 to 100 coins** (`blobworld.community`).
+  An offered Blob cannot be moved or released until the offer is withdrawn (move/release reason `offered`). Withdrawing is always
+  possible, also while a session is running.
+- **D4: the breeder pays.** The fee is debited from the breeder and credited to the owner **when the session starts**, in the
+  same transaction that creates the session, through `CoinService` (ledger reasons `community_fee_paid` and `community_fee_received`).
+  The breeder still gets the normal 10 coins at collection. The owner gets no extra reward. Not enough coins: the start is refused
+  and nothing changes. A full Nursery at collection does not refund the fee. Payment happens exactly once because it is part of the
+  session insert; a repeated request is refused (`already_breeding` or `box_busy`) before any coin moves.
+- **D5: offers are reusable** until withdrawn, with no expiry in V1. Withdrawing removes the offer from the list; sessions that
+  already used it stay valid (the session keeps `offer_id` and `fee_paid`).
+- **D6: visibility.** The list shows the owner's public display name (`users.name`, never the email), with filters for gender, owner
+  name (case-insensitive contains) and a minimum community breed count, 20 offers per page, newest first. Each card shows whether the
+  Blob is available or breeding and, for a community session, when it is free again. Owners see their own offers on the same page.
+- **D7: statistics.** `personal_breed_count` (sessions the owner started with the Blob) and `community_breed_count` (sessions another
+  player started with it) are shown on the Blob cards and the offer cards, with the total.
+
+### Implementation
+
+- **Statistics are derived, not stored.** They are counted from `breeding_sessions` (every status except `cancelled`; a session counts
+  once from the moment it starts, so failed starts, refreshes and collections change nothing). That keeps one source of truth,
+  includes all history from before Milestone 10 without a backfill, survives releases (Blob rows stay) and withdrawals, and can never
+  drift. Cost: two correlated sub-selects per listed Blob, backed by indexes on `mother_id` and `father_id`. If this ever becomes slow,
+  cached counters can be added and checked against the same query. A Blob is "personal" or "community" for a session by comparing the
+  session's `user_id` with the Blob's owner.
+- **Schema (migration `2026_12_28_100000`).** New table `breeding_offers` (`user_id`, `blob_id`, `fee` 1-100, `withdrawn_at`; partial unique
+  index: one live offer per Blob). New `breeding_sessions.offer_id` and `fee_paid` (constraint: both set or neither). The unique partial
+  indexes `breeding_sessions_one_active_mother/father` of Milestone 8 are replaced by plain indexes, because a community parent is free
+  again at `ends_at` while the session is still `active`, and a unique index cannot use the clock. The one-active-session-per-player index
+  stays, so the Breeding Box rule is unchanged.
+- **Lock rule.** A Blob is breeding if it is a parent of an `active` session and (the session's breeder owns the Blob, or `ends_at` is in
+  the future). Implemented once in `Blob` (`scopeWithBreedingState`, `isBreeding`) and used everywhere (moving, releasing, selection).
+  Exclusivity is enforced in `BreedingService::begin()` under row locks on both Blobs, taken in id order, so two requests for the same Blob
+  serialize and the second sees the first session.
+- **Lock order** (to avoid deadlocks): community start locks both players (by id), then both Blobs (by id), then the offer. Publishing
+  locks the player, then the Blob. Withdrawing locks only the offer. Coins are changed with the player rows already held.
+- **Services.** `BreedingService::startWithOffer()` shares `begin()` with `start()`; the mother is the female of the pair. `BreedingOfferService`
+  publishes, withdraws and lists. `CommunityController` serves `/community`, `POST /community/offers`, `DELETE /community/offers/{offer}`
+  and `POST /community/offers/{offer}/breed` (the breeder sends only their own Blob; the fee comes from the offer, which cannot be edited).
+- **Offspring** belongs to the breeder, goes to the breeder's Nursery, with the two parents' ids (one of them another player's Blob).
+
+### Tests
+`tests/Feature/CommunityBreedingTest.php` covers the 3-offer limit, eligibility, fee range, exclusive sessions, availability after `ends_at`,
+collecting an older session after a newer one started, withdrawing during a session, offspring ownership, both ledgers, repeated collection,
+the full Nursery, unchanged solo breeding, the statistics (including old history and released Blobs), filters and pagination. As in
+Milestone 9, PHPUnit is single-process: simultaneous requests are tested as sequential ones and rely on the row locks.
+
+### Still open
+- Anti-abuse (reporting, rate limits) and offer expiry stay for later. Offers cannot be edited (withdraw and publish again).
+- The owner is not notified when their Blob is used; they see the fee in their coins and the community count on the Blob.
+- Two accounts of one person can pass coins between themselves through fees. That is cheap to detect later from the ledger.
+- Whether a player with only one Blob Box can use it for both an own parent and an offer: an offered Blob occupies its box.

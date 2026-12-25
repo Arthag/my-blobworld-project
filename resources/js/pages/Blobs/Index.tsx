@@ -1,6 +1,7 @@
 import { Head } from '@inertiajs/react';
 
 import AppLayout from '@/components/AppLayout';
+import BreedStats from '@/components/BreedStats';
 import { BlobRenderProvider, BlobViewer } from '@/components/blobs';
 import { useBlobLabels } from '@/hooks/useBlobLabels';
 import { useTranslation } from '@/hooks/useTranslation';
@@ -56,6 +57,8 @@ export default function Index({ blobs, habitats }: BlobsIndexProps) {
                                         {t(`material.${blob.genes.meshMaterialModel}`)} · {t('blobs.size', { size: blob.genes.size.toFixed(1) })}
                                     </p>
                                     <p className="text-center text-xs font-medium text-stone-600">{locationLabel(blob)}</p>
+                                    {blob.isOffered && <p className="text-center text-xs font-medium text-amber-800">{t('stats.offered')}</p>}
+                                    <BreedStats blob={blob} />
                                 </li>
                             ))}
                         </ul>

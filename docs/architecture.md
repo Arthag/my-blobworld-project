@@ -113,8 +113,8 @@ Entities
 - Breeding sessions
 - Inventory items (planned)
 - Achievements (planned)
-- Breeding offers (planned)
-- Coin transactions (planned)
+- Breeding offers (Milestone 10)
+- Coin transactions
 
 ### Blobs
 
@@ -360,6 +360,21 @@ Inheritance and mutation are calculated only in Laravel, in `app/Services/Geneti
 - `/breeding` (page `Breeding/Index`) offers parent selection or shows the running session with the curtain and countdown.
   `BreedingSessionResource` hides the offspring until the timer has finished.
 - Partial unique indexes enforce one active session per Blob and per player in the database.
+
+## Community Breeding
+
+- `breeding_offers` (owner, Blob, fee 1-100, `withdrawn_at`): one live offer per Blob (partial unique index); the limit of three per player is
+  enforced by `Services\Community\BreedingOfferService` under a lock on the player row. `breeding_sessions` gained `offer_id` and `fee_paid`.
+- `BreedingService::startWithOffer()` and `start()` share one transaction. Lock order: both players (by id), both Blobs (by id), the offer.
+  The fee moves with `CoinService` (`community_fee_paid`, `community_fee_received`) inside it.
+- A Blob's breeding lock is derived, not stored: a parent of an `active` session whose breeder owns the Blob (until collection) or whose
+  `ends_at` is in the future (community parent). `Blob::scopeWithBreedingState()` and `isBreeding()` implement it; the per-Blob unique
+  indexes of Milestone 8 were replaced by plain indexes, the per-player unique index remains.
+- Breeding statistics (`personal_breed_count`, `community_breed_count`) are counted from `breeding_sessions` (`Blob::scopeWithBreedStats()`),
+  so they can be verified at any time and include earlier history. `BlobResource` sends them with `isOffered`.
+- Routes: `GET /community`, `POST /community/offers`, `DELETE /community/offers/{offer}`, `POST /community/offers/{offer}/breed`. API Resource
+  `CommunityOfferResource` (only the owner's display name); TypeScript `types/community.ts`; page `Community/Index`.
+- Decisions: `docs/decisions.md` section 17.
 
 ## Shop and Achievements
 

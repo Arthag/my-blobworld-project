@@ -10,10 +10,10 @@ export type MeshModel = 'round';
 export type MeshMaterialModel = 'smooth' | 'barky' | 'shiny';
 
 /** Reasons a Blob cannot be moved (App\Services\Habitats\HabitatService::lockReason). */
-export type BlobLockReason = 'released' | 'breeding' | 'nursery_not_adult';
+export type BlobLockReason = 'released' | 'breeding' | 'offered' | 'nursery_not_adult';
 
 /** Reasons a Blob cannot be released (App\Services\Habitats\BlobReleaseService::blockReason). */
-export type BlobReleaseBlockReason = 'already_released' | 'breeding' | 'not_adult';
+export type BlobReleaseBlockReason = 'already_released' | 'breeding' | 'offered' | 'not_adult';
 
 /** Reasons a Blob cannot be a breeding parent, gender aside (App\Services\Breeding\BreedingService::blockReason). */
 export type BlobBreedBlockReason = 'released' | 'already_breeding' | 'not_adult' | 'not_in_box';
@@ -58,6 +58,13 @@ export interface Blob {
     slot: number | null;
     /** Part of a running breeding session. */
     isBreeding: boolean;
+    /** Has a live community offer: cannot be moved or released until it is withdrawn. */
+    isOffered: boolean;
+    /** Sessions the owner started with this Blob. Counted from breeding sessions by Laravel. */
+    personalBreedCount: number;
+    /** Sessions other players started with this Blob through a community offer. */
+    communityBreedCount: number;
+    totalBreedCount: number;
     /** Why the Blob cannot be moved right now. Decided by Laravel; the browser only displays it. */
     lockReason: BlobLockReason | null;
     /** Why the Blob cannot be released right now, or null when it can. Decided by Laravel. */

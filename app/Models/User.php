@@ -43,6 +43,12 @@ class User extends Authenticatable
         return $this->hasMany(BreedingSession::class);
     }
 
+    /** @return HasMany<BreedingOffer, $this> */
+    public function breedingOffers(): HasMany
+    {
+        return $this->hasMany(BreedingOffer::class);
+    }
+
     /** @return HasMany<Habitat, $this> */
     public function habitats(): HasMany
     {

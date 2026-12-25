@@ -23,6 +23,8 @@ export interface BreedingSession {
     secondsRemaining: number;
     /** The timer has finished and the offspring can be collected. */
     ready: boolean;
+    /** Set when the session used a community offer. */
+    community: { ownerName: string; fee: number } | null;
     mother: Blob;
     father: Blob;
     /** Null until the timer has finished: the appearance stays hidden. */

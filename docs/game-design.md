@@ -197,7 +197,7 @@ Players can select eligible parents from their own collection or use a community
 6. After 10 minutes, the curtain opens.
 7. The player sees both parents and their offspring.
 8. The player collects the Blobs.
-9. The parents return to their previous locations.
+9. The parents are free for other sessions again (they never leave their habitats; a community parent is free at the end of the timer, the player's own parent after collection).
 10. The offspring moves into the Nursery.
 11. The player receives 10 coins.
 
@@ -234,9 +234,9 @@ The breeding reward is credited once when the completed session is collected.
 - Breeding sessions cannot be cancelled in V1, and there are no additional cooldowns.
 - Community breeding is Milestone 10.
 
-If a parent comes from a community breeding offer, the owning player's habitat arrangement should remain unchanged.
-
-The exact handling of a community parent's availability during breeding remains open.
+If a parent comes from a community breeding offer, the owning player's habitat arrangement stays unchanged. The community parent is
+locked until the session's end time (`ends_at`) and is free again after that, even if the breeder has not collected the offspring
+(section 14).
 
 The Nursery must have space for the offspring before collection can finish.
 
@@ -522,7 +522,7 @@ Prices of other products remain open.
 
 Every player has a whole-number coin balance, shown in the navigation. It never goes below zero. Every change is recorded
 in an append-only ledger with the amount (positive for a credit, negative for a debit), the balance afterwards, a reason
-(`breeding_reward`, `achievement_reward`, `box_purchase`) and a UTC timestamp. Only `CoinService` changes coins.
+(`breeding_reward`, `achievement_reward`, `box_purchase`, `community_fee_paid`, `community_fee_received`) and a UTC timestamp. Only `CoinService` changes coins.
 Milestone 7 provides the service only: the 10-coin breeding reward (Milestone 8) and purchases (Milestone 9) are not implemented.
 
 ## 13. Achievements
@@ -576,13 +576,30 @@ Other players can select an eligible offer when choosing a breeding partner.
 
 The offered Blob remains owned by its original player.
 
-### Open Decisions
+### Rules (decided in Milestone 10, see `docs/decisions.md` section 17)
 
-- Does publishing an offer temporarily reserve the Blob?
-- Can an offer be used multiple times?
-- Does the owner receive a reward?
-- Can an owner remove an offer while breeding is in progress?
-- Can the same Blob participate in multiple sessions?
+- **Who can be offered.** Adult Blobs in a Blob Box that could breed right now. The owner sets a **fee of 1 to 100 coins**. A Blob has
+  at most one live offer.
+- **Reserved.** An offered Blob cannot be moved or released until the offer is withdrawn. The owner can still breed it themselves
+  whenever it is available.
+- **One session per Blob.** A Blob takes part in one breeding session at a time, whoever started it. A community parent is locked from
+  the start of the session until its end time, then it is free again, even if the breeder has not collected the offspring. The
+  breeder's own parent stays locked until collection.
+- **Using an offer.** The breeder combines one of their own eligible Blobs (opposite gender) with the offered Blob. Players cannot use
+  their own offers. The offspring belongs to the breeder.
+- **Payment.** The breeder pays the fee to the owner when the session starts (both ledgers record it) and needs enough coins. The breeder
+  still earns the normal 10 coins at collection; the owner gets no additional reward. Fees are not refunded.
+- **Lifecycle.** An offer stays active and reusable until its owner withdraws it; there is no expiry in V1. Withdrawing is allowed at
+  any time, including during a session, which stays valid.
+- **Visibility.** The list shows the owner's public display name (never an email), filters for gender, owner name and the minimum number
+  of community breeds, and 20 offers per page. Each card shows whether the Blob is available or breeding, and when it is free again.
+- **Statistics.** Every Blob shows *personal breeds* (sessions its owner started with it), *community breeds* (sessions other players
+  started with it) and the total. They are counted from the breeding sessions when a session starts and are kept after a release.
+
+### Still open
+
+- Anti-abuse measures (reporting, rate limits) and offer expiry.
+- Editing the fee of a live offer (for now: withdraw and publish again).
 
 ## 15. Pages and Navigation
 
@@ -702,9 +719,8 @@ independently; size variation is uniformly distributed.
 
 ### Community
 
-- Are breeding offers free or paid?
-- Does the Blob owner receive a reward?
-- How are concurrent breeding requests handled?
+- (Decided) Offers cost the breeder the fee set by the owner (1 to 100 coins); the owner receives the fee and nothing more.
+- (Decided) A Blob is in one breeding session at a time; a community parent is free again when the timer ends.
 
 ### Visual Design
 

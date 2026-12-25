@@ -201,17 +201,18 @@ class BreedingTest extends TestCase
         $this->assertStartFails('box_busy', $user, $mother2, $father2);
     }
 
-    public function test_the_database_allows_only_one_active_session_per_blob(): void
+    public function test_the_database_still_allows_only_one_active_session_per_player(): void
     {
+        // Milestone 10 replaced the per-Blob unique indexes with service checks (a community parent is free
+        // again at ends_at); the one-session-per-player index of the Breeding Box remains.
         $user = $this->player();
         [$mother, $father] = $this->pair($user);
-        $otherPlayer = $this->player();
-        [$m2, $f2] = $this->pair($otherPlayer);
+        [$m2, $f2] = $this->pair($user);
         $this->service()->start($user, $mother, $father);
 
         $this->expectException(QueryException::class);
         BreedingSession::query()->create(SessionData::offspring() + [
-            'user_id' => $otherPlayer->id, 'mother_id' => $mother->id, 'father_id' => $f2->id,
+            'user_id' => $user->id, 'mother_id' => $m2->id, 'father_id' => $f2->id,
             'started_at' => now(), 'ends_at' => now()->addMinutes(10),
         ]);
     }

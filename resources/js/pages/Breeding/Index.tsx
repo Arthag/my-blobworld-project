@@ -1,4 +1,4 @@
-import { Head, useForm } from '@inertiajs/react';
+import { Head, Link, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 
 import AppLayout from '@/components/AppLayout';
@@ -85,6 +85,9 @@ function ParentSelection({ blobs }: { blobs: Blob[] }) {
             >
                 {t('breeding.start')}
             </button>
+            <p>
+                <Link href="/community" className="text-sm font-medium text-stone-700 underline">{t('community.to_community')}</Link>
+            </p>
         </form>
     );
 }
@@ -151,6 +154,11 @@ function RunningSession({ session }: { session: BreedingSession }) {
 
     return (
         <section aria-label={t('breeding.title')} className="space-y-4">
+            {session.community && (
+                <p data-testid="session-community" className="text-sm text-stone-700">
+                    {t('community.session_info', { owner: session.community.ownerName, fee: session.community.fee })}
+                </p>
+            )}
             <div className="relative rounded-2xl border border-amber-200 p-4">
                 <div className="grid grid-cols-3 items-end gap-3">
                     <Parent blob={session.mother} />

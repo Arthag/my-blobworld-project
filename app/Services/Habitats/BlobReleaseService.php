@@ -42,6 +42,10 @@ class BlobReleaseService
             return BlobReleaseException::BREEDING;
         }
 
+        if ($blob->isOffered()) {
+            return BlobReleaseException::OFFERED;
+        }
+
         if ($blob->growthStage() !== GrowthStage::Adult) {
             return BlobReleaseException::NOT_ADULT;
         }

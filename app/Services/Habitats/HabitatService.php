@@ -35,6 +35,11 @@ class HabitatService
             return BlobMoveException::BREEDING;
         }
 
+        // A breeding offer must stay valid: the owner withdraws it first.
+        if ($blob->isOffered()) {
+            return BlobMoveException::OFFERED;
+        }
+
         // Newborns stay in the Nursery until they are adults (docs/game-design.md section 7).
         if ($blob->habitat?->type === HabitatType::Nursery && $blob->growthStage() !== GrowthStage::Adult) {
             return BlobMoveException::NURSERY_NOT_ADULT;

@@ -43,6 +43,13 @@ return [
         'masterbreeder_offspring' => 100,
     ],
 
+    // Community breeding offers (docs/decisions.md section 17).
+    'community' => [
+        'max_offers' => 3,
+        'fee_min' => 1,
+        'fee_max' => 100,
+    ],
+
     // Breeding (docs/game-design.md section 6).
     'breeding' => [
         'duration_minutes' => 10,

@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Date;
  * One breeding session in a Breeding Box. Exactly two parents; the Breeding Box is not a habitat.
  * Rules and offspring generation: App\Services\Breeding\BreedingService.
  */
-#[Fillable(['user_id', 'mother_id', 'father_id', 'offspring_id', 'offspring_gender', 'offspring_genes', 'started_at', 'ends_at', 'collected_at', 'status'])]
+#[Fillable(['user_id', 'mother_id', 'father_id', 'offspring_id', 'offspring_gender', 'offspring_genes', 'started_at', 'ends_at', 'collected_at', 'status', 'offer_id', 'fee_paid'])]
 // The stored offspring is a secret until the timer has finished: never serialize it by accident.
 #[Hidden(['offspring_gender', 'offspring_genes'])]
 class BreedingSession extends Model
@@ -37,6 +37,12 @@ class BreedingSession extends Model
     public function breeder(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');
+    }
+
+    /** @return BelongsTo<BreedingOffer, $this> */
+    public function offer(): BelongsTo
+    {
+        return $this->belongsTo(BreedingOffer::class);
     }
 
     /** @return BelongsTo<Blob, $this> */

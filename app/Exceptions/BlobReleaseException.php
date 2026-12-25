@@ -13,6 +13,8 @@ class BlobReleaseException extends RuntimeException
 
     public const BREEDING = 'breeding';
 
+    public const OFFERED = 'offered';
+
     public const NOT_ADULT = 'not_adult';
 
     public function __construct(public readonly string $reason)

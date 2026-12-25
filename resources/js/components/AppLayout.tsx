@@ -20,6 +20,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
     // The Nursery lives on the Breeding page, so there is a single link for both.
     const navLinks = [
         { href: '/breeding', label: 'nav.breeding' },
+        { href: '/community', label: 'nav.community' },
         { href: '/boxes', label: 'nav.boxes' },
         { href: '/field', label: 'nav.field' },
         { href: '/blobs', label: 'nav.blobs' },

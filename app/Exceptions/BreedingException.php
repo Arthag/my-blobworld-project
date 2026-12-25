@@ -29,6 +29,12 @@ class BreedingException extends RuntimeException
 
     public const NURSERY_FULL = 'nursery_full';
 
+    public const OFFER_UNAVAILABLE = 'offer_unavailable';
+
+    public const OWN_OFFER = 'own_offer';
+
+    public const NOT_ENOUGH_COINS = 'not_enough_coins';
+
     public function __construct(public readonly string $reason)
     {
         parent::__construct("Breeding failed: {$reason}");

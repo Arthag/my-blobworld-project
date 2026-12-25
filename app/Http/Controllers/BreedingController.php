@@ -29,7 +29,7 @@ class BreedingController extends Controller
 
         return Inertia::render('Breeding/Index', [
             'session' => $session
-                ? new BreedingSessionResource($session->load(['mother.habitat', 'father.habitat']))
+                ? new BreedingSessionResource($session->load(['mother.habitat', 'father.habitat', 'offer.owner']))
                 : null,
             // Only Blobs that may be chosen as parents right now (adult, in a Blob Box, not breeding).
             // While a session runs the Box is busy, so there is nothing to choose.

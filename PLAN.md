@@ -102,19 +102,22 @@ Decisions are recorded in `docs/decisions.md` sections 12 and 13: genes are gene
 - [x] Implement additional Blob Box purchases (`/shop`, `ShopService`: 50 / 100 / 200 coins, up to 3 extra boxes, one transaction with `CoinService` and `HabitatService`, repeat-safe; extensible `ShopProduct`; fruits not for sale)
 - [x] Implement achievements (`/achievements`, `AchievementService`: Huge Blob, Small Blob, First Breed, Masterbreeder; derived from collected sessions, unlocked once, notification on collection; no rewards in V1)
 
-## Milestone 10 — Community
+## Milestone 10 — Community (complete)
 
-- [ ] Create breeding offers
-- [ ] Limit offers to three per player
-- [ ] Display community offers
-- [ ] Allow breeding with community partners
-- [ ] Define concurrent breeding rules (open question)
+Decisions are recorded in `docs/decisions.md` section 17: one session per Blob, a community parent is free again at `ends_at`, the breeder pays the owner's fee (1-100 coins) at the start, offers are reusable until withdrawn.
+
+- [x] Define concurrent breeding rules (decided: exclusive sessions; community lock ends at `ends_at`)
+- [x] Create breeding offers (`/community`, `BreedingOfferService`; adult Blobs in a Blob Box, owner sets the fee, offered Blobs cannot be moved or released)
+- [x] Limit offers to three per player (enforced under a lock on the player row)
+- [x] Display community offers (owner name, gender / owner / community-breeds filters, 20 per page, availability and time when free)
+- [x] Allow breeding with community partners (`BreedingService::startWithOffer`, fee paid to the owner through `CoinService`, offspring belongs to the breeder)
+- [x] Breeding statistics per Blob (personal, community, total; derived from breeding sessions; shown on Blob and offer cards)
 
 ## Milestone 11 — Localization Polish
 
 - [ ] Complete English translations
 - [ ] Complete German translations
-- [ ] Add language selection
+- [x] Add language selection (done in Milestone 3: language switch, saved on the user)
 
 ## Version 2
 
